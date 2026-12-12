@@ -1,3 +1,5 @@
+import ReportCentre from "@/components/ReportCentre";
+import { useText } from "@/components/AccessBar";
 import { Link } from "wouter";
 import { ArrowLeft, MapPin, Mail, Phone, User, Heart, ExternalLink, Copy, Check } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -27,6 +29,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export default function CentreDetail({ params }: Props) {
+  const t = useText();
   const { data: osc, isLoading, error } = useQuery<OscWithCoords>({
     queryKey: ["osc", params.id],
     queryFn: () => {
@@ -56,7 +59,7 @@ export default function CentreDetail({ params }: Props) {
   return (
     <div className="min-h-screen bg-[hsl(350,100%,98%)]">
       {/* Navbar */}
-      <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-rose-100 shadow-sm">
+      <nav className="sticky top-11 z-50 bg-white/95 backdrop-blur border-b border-rose-100 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
           <Link href={`${BASE}/`} className="flex items-center gap-2 font-bold text-rose-700 text-lg">
             <Heart className="w-5 h-5 text-rose-600 fill-rose-600" />
@@ -72,7 +75,7 @@ export default function CentreDetail({ params }: Props) {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Link href={`${BASE}/centres`} className="inline-flex items-center gap-1.5 text-rose-600 hover:text-rose-800 text-sm mb-6 transition-colors">
           <ArrowLeft className="w-4 h-4" />
-          Back to Search
+          {t("Back to Search", "खोज पर लौटें", "शोधावर परत जा")}
         </Link>
 
         {/* Header Card */}
@@ -99,7 +102,7 @@ export default function CentreDetail({ params }: Props) {
                 <User className="w-4 h-4 text-rose-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-semibold text-rose-400 uppercase tracking-wide mb-1">Centre Administrator</div>
+                <div className="text-xs font-semibold text-rose-400 uppercase tracking-wide mb-1">{t("Centre Administrator", "केंद्र प्रशासक", "केंद्र प्रशासक")}</div>
                 <div className="text-rose-900 font-semibold">{osc.name}</div>
               </div>
             </div>
@@ -111,21 +114,23 @@ export default function CentreDetail({ params }: Props) {
                 <MapPin className="w-4 h-4 text-rose-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-semibold text-rose-400 uppercase tracking-wide mb-1">Address</div>
+                <div className="text-xs font-semibold text-rose-400 uppercase tracking-wide mb-1">{t("Address", "पता", "पत्ता")}</div>
                 <div className="text-rose-900 leading-relaxed text-sm">{osc.address}</div>
-                <a
-                  href={
-                    osc.lat !== null && osc.lon !== null
-                      ? googleMapsDirectionsUrl({ lat: osc.lat, lon: osc.lon })
-                      : `https://maps.google.com/?q=${encodeURIComponent(`${osc.district} One Stop Centre ${osc.state} India`)}`
-                  }
+                {osc.lat === null || osc.lon === null ? (
+                  <p className="mt-2 text-sm text-rose-800">
+                    {t("Location unconfirmed. Check the address before travelling.", "स्थान की पुष्टि नहीं हुई है। जाने से पहले पता जाँचें।", "स्थानाची खात्री झालेली नाही. जाण्यापूर्वी पत्ता तपासा.")}
+                  </p>
+                ) : (
+                  <a
+                  href={googleMapsDirectionsUrl({ lat: osc.lat, lon: osc.lon })}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 mt-2 text-xs text-rose-500 hover:text-rose-700 transition-colors"
                 >
                   <ExternalLink className="w-3 h-3" />
-                  Open Google Maps directions
-                </a>
+                  {t("Open Google Maps directions", "Google Maps में रास्ता देखें", "Google Maps मध्ये मार्ग पाहा")}
+                  </a>
+                )}
                 {osc.lat !== null && osc.lon !== null && (
                   <a
                     href={googleMapsSearchUrl({ lat: osc.lat, lon: osc.lon })}
@@ -134,7 +139,7 @@ export default function CentreDetail({ params }: Props) {
                     className="inline-flex items-center gap-1.5 mt-2 ml-4 text-xs text-rose-500 hover:text-rose-700 transition-colors"
                   >
                     <MapPin className="w-3 h-3" />
-                    View pin
+                    {t("View pin", "स्थान देखें", "स्थान पाहा")}
                   </a>
                 )}
               </div>
@@ -163,7 +168,7 @@ export default function CentreDetail({ params }: Props) {
         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-5 mb-6">
           <h2 className="font-bold text-rose-800 mb-4 flex items-center gap-2">
             <Phone className="w-4 h-4" />
-            Emergency Helplines
+            {t("Emergency Helplines", "आपातकालीन हेल्पलाइन", "आपत्कालीन हेल्पलाइन")}
           </h2>
           <div className="grid grid-cols-3 gap-3">
             {[
@@ -183,7 +188,7 @@ export default function CentreDetail({ params }: Props) {
           </div>
         </div>
 
-        {/* Browse More */}
+        <ReportCentre key={osc.id} id={osc.id} />
         <div className="flex flex-col sm:flex-row gap-3">
           <Link
             href={`${BASE}/centres?state=${encodeURIComponent(osc.state)}`}
@@ -195,7 +200,7 @@ export default function CentreDetail({ params }: Props) {
             href={`${BASE}/centres`}
             className="flex-1 text-center bg-white text-rose-700 font-semibold py-3 rounded-xl border border-rose-200 hover:bg-rose-50 transition-colors text-sm"
           >
-            Search All Centres
+            {t("Search All Centres", "सभी केंद्र खोजें", "सर्व केंद्रे शोधा")}
           </Link>
         </div>
       </div>

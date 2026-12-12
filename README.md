@@ -117,3 +117,11 @@ Contributions are welcome, especially in improving the discoverability and usabi
 
 This project is licensed under the **MIT License** - see the LICENSE file for details. 
 *Disclaimer: SakhiSahay is an independent community initiative helping survivors locate government resources and is not officially affiliated with the Ministry of Women and Child Development.*
+
+## Directory maintenance and offline use
+
+- Run `pnpm test` to check record IDs, address fields, coordinate ranges and shared pins. Compare flagged records with the [government OSC directory](https://spniwcd.wcd.gov.in/one-stop-centre-header/documents) before editing the source. Cross-district pin conflicts stay searchable and are excluded from routing. Automated checks cannot confirm that a centre is open.
+- Review reports under **Netlify → Forms → centre-review**. The form asks only for the record ID and issue category. Keep form detection enabled. Reports require an internet connection and never change a listing automatically.
+- After the production service worker finishes installing, directory searches, details and guided help work offline. Live map tiles, external links and reporting require connectivity. To test, run the frontend build and `pnpm --filter @workspace/sakhi-sahay serve`, visit once, wait for service worker activation, disconnect and reload a centre URL.
+- The language selector keeps its choice for the browser tab. Hindi and Marathi cover primary controls and help categories. Directory records and extended explanations remain in English.
+- Quick exit or Escape replaces the current page with a blank page. It does not erase browser history, close other tabs or remove offline files.

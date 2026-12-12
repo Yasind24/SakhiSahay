@@ -1,21 +1,24 @@
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Suspense, lazy } from "react";
+import AccessBar from "@/components/AccessBar";
 import FloatingActions from "@/components/FloatingActions";
 import Home from "@/pages/Home";
-import Centres from "@/pages/Centres";
-import CentreDetail from "@/pages/CentreDetail";
+
 import States from "@/pages/States";
 import MapView from "@/pages/MapView";
-import HelpFinder from "@/pages/HelpFinder";
+
 import NotFound from "@/pages/not-found";
 
+const Centres = lazy(() => import("@/pages/Centres"));
+const CentreDetail = lazy(() => import("@/pages/CentreDetail"));
+const HelpFinder = lazy(() => import("@/pages/HelpFinder"));
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 5 * 60 * 1000,
-      retry: 2,
+      retry: false,
+      networkMode: "always",
     },
   },
 });
@@ -37,13 +40,20 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
+      <AccessBar>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
+          <Suspense
+            fallback={
+              <div role="status" className="p-6 text-center">
+                …
+              </div>
+            }
+          >
+            <Router />
+          </Suspense>
         </WouterRouter>
         <FloatingActions />
-        <Toaster />
-      </TooltipProvider>
+      </AccessBar>
     </QueryClientProvider>
   );
 }

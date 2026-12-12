@@ -112,7 +112,26 @@ function getCoords(district: string, state: string) {
   return geoCache[`${district}|||${state}`] ?? null;
 }
 
+// A pin shared by different districts is ambiguous. Keep the directory entries
+// accessible but don't route anyone to it until the underlying data is corrected.
+const districtsByPin = new Map<string, Set<string>>();
+for (const osc of ALL_OSCS) {
+  if (osc.lat == null || osc.lon == null) continue;
+  const key = `${osc.lat},${osc.lon}`;
+  const districts = districtsByPin.get(key) ?? new Set<string>();
+  districts.add(`${osc.state}::${osc.district}`);
+  districtsByPin.set(key, districts);
+}
+
 function withCoords(osc: OscEntry): OscWithCoords {
+  const result = resolveCoordinates(osc);
+  const key = `${result.lat},${result.lon}`;
+  return (districtsByPin.get(key)?.size ?? 0) > 1
+    ? { ...result, lat: null, lon: null }
+    : result;
+}
+
+function resolveCoordinates(osc: OscEntry): OscWithCoords {
   const sampleCoordinate = findMatchingSampleCoordinate(osc);
   if (sampleCoordinate) {
     return { ...osc, lat: sampleCoordinate.lat ?? null, lon: sampleCoordinate.lon ?? null };

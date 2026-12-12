@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -15,6 +17,20 @@ const basePath = process.env.BASE_PATH ?? "/";
 export default defineConfig({
   base: basePath,
   plugins: [
+    {
+      name: "offline-directory",
+      apply: "build",
+      writeBundle(options, bundle) {
+        const worker = readFileSync(path.resolve(import.meta.dirname, "sw.js"), "utf8");
+        const assets = Object.keys(bundle).filter(file => file.startsWith("assets/")).sort();
+        const output = options.dir!;
+        const version = createHash("sha256").update(worker).update(JSON.stringify(assets))
+          .update(readFileSync(path.join(output, "index.html"))).digest("hex").slice(0, 16);
+        writeFileSync(path.join(output, "sw.js"), worker
+          .replace("__CACHE__", "sakhi-sahay-" + version)
+          .replace("__ASSETS__", JSON.stringify(assets.map(file => "/" + file))));
+      },
+    },
     react(),
     tailwindcss(),
     ...(process.env.NODE_ENV !== "production" ? [runtimeErrorOverlay()] : []),

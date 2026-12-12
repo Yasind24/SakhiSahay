@@ -1,5 +1,6 @@
+import { useText } from "@/components/AccessBar";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Search, MapPin, Phone, ArrowLeft, Heart, X, Loader2, Map as MapIcon, List, ChevronRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { markerIcon } from "@/lib/marker";
@@ -11,6 +12,8 @@ import { googleMapsDirectionsUrl } from "@/lib/geo";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function Centres() {
+  const t = useText();
+  const [, navigate] = useLocation();
   const params = new URLSearchParams(
     typeof window !== "undefined" ? window.location.search : ""
   );
@@ -31,6 +34,21 @@ export default function Centres() {
     viewParam === "map" ? "map" : "list"
   );
   
+  const [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    function sync() {
+      setOffline(!navigator.onLine);
+      if (!navigator.onLine) setMobileView("list");
+    }
+    sync();
+    window.addEventListener("offline", sync);
+    window.addEventListener("online", sync);
+    return () => {
+      window.removeEventListener("offline", sync);
+      window.removeEventListener("online", sync);
+    };
+  }, []);
+
   const [selectedOsc, setSelectedOsc] = useState<OscWithCoords | null>(null);
 
   const mapRef = useRef<HTMLDivElement>(null);
@@ -40,8 +58,8 @@ export default function Centres() {
 
   // Debounce search query
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(timer);
   }, [search]);
 
   // Reset page when filters change
@@ -121,7 +139,7 @@ export default function Centres() {
 
   // Initialize Map
   useEffect(() => {
-    if (activeTab !== "explorer" || !mapRef.current) return;
+    if (offline || activeTab !== "explorer" || !mapRef.current) return;
 
     if (!mapInstance.current) {
       mapInstance.current = L.map(mapRef.current, {
@@ -142,7 +160,7 @@ export default function Centres() {
         mapInstance.current = null;
       }
     };
-  }, [activeTab]);
+  }, [activeTab, offline]);
 
   // Adjust size when tab or mobile toggle switches
   useEffect(() => {
@@ -181,7 +199,7 @@ export default function Centres() {
       markersRef.current.set(osc.id, marker);
     }
 
-  }, [filteredMapOscs, activeTab]);
+  }, [filteredMapOscs, activeTab, offline]);
 
   // Fit again once the mobile map has a visible size.
   useEffect(() => {
@@ -190,7 +208,7 @@ export default function Centres() {
       const bounds = L.latLngBounds(filteredMapOscs.map(o => [o.lat, o.lon] as L.LatLngTuple));
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
     }
-  }, [filteredMapOscs, activeTab, mobileView, selectedOsc]);
+  }, [filteredMapOscs, activeTab, mobileView, selectedOsc, offline]);
 
   const handleCardClick = (osc: OscWithCoords) => {
     setSelectedOsc(osc);
@@ -203,16 +221,16 @@ export default function Centres() {
   };
 
   return (
-    <div className="bg-[hsl(350,100%,98%)] flex flex-col h-dvh overflow-hidden">
+    <div className="bg-[hsl(350,100%,98%)] flex flex-col h-[calc(100dvh-2.75rem)] overflow-hidden">
       {/* Navbar */}
-      <nav className="sticky top-0 z-[1000] bg-white/95 backdrop-blur border-b border-rose-100 shadow-sm shrink-0">
+      <nav className="sticky top-11 z-[1000] bg-white/95 backdrop-blur border-b border-rose-100 shadow-sm shrink-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
           <Link href={`${BASE}/`} className="flex items-center gap-2 font-bold text-rose-700 text-lg">
             <Heart className="w-5 h-5 text-rose-600 fill-rose-600" />
             SakhiSahay
           </Link>
           <div className="flex items-center gap-4">
-            <Link href={`${BASE}/help-finder`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">Help Finder</Link>
+            <Link href={`${BASE}/help-finder`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("Help Finder", "मदद खोजें", "मदत शोधा")}</Link>
             <a href="tel:181" className="flex items-center gap-1.5 bg-rose-600 text-white text-sm font-bold px-4 py-2 rounded-full hover:bg-rose-700 transition-colors shadow-sm">
               <Phone className="w-3.5 h-3.5" />
               181
@@ -229,11 +247,11 @@ export default function Centres() {
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <div>
-              <h1 className="text-base sm:text-lg font-bold text-rose-900 leading-none">OSC Directory</h1>
+              <h1 className="text-base sm:text-lg font-bold text-rose-900 leading-none">{t("OSC Directory", "सखी केंद्र सूची", "सखी केंद्रांची यादी")}</h1>
               <p className="text-rose-500 text-xs mt-1 font-medium">
                 {activeTab === "states"
                   ? `${statesData?.states.length || 0} States & UTs Listed`
-                  : `${filteredMapOscs.length} Mapped centres`
+                  : `${listData?.total ?? 0} ${t("listed", "केंद्र", "केंद्रे")} · ${filteredMapOscs.length} ${t("mapped", "नक्शे पर", "नकाशावर")}`
                 }
               </p>
             </div>
@@ -250,7 +268,7 @@ export default function Centres() {
                 : "text-rose-600 hover:text-rose-800"
             }`}
           >
-            Explorer View
+            {t("Explorer View", "खोजें", "शोधा")}
           </button>
           <button
             onClick={() => setActiveTab("states")}
@@ -260,7 +278,7 @@ export default function Centres() {
                 : "text-rose-600 hover:text-rose-800"
             }`}
           >
-            By State
+            {t("By State", "राज्यवार", "राज्यानुसार")}
           </button>
         </div>
       </div>
@@ -307,8 +325,8 @@ export default function Centres() {
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-400" />
                   <input
                     type="search"
-                    aria-label="Search centres"
-                    placeholder="Search by district, address, or coordinator…"
+                    aria-label={t("Search centres", "केंद्र खोजें", "केंद्रे शोधा")}
+                    placeholder={t("Search by district, address, or coordinator…", "ज़िला, पता या नाम अंग्रेज़ी में लिखें…", "जिल्हा, पत्ता किंवा नाव इंग्रजीत लिहा…")}
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     className="w-full pl-10 pr-4 py-2 border border-rose-200 rounded-xl text-sm focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100 bg-[hsl(350,100%,99%)] transition-all"
@@ -325,7 +343,7 @@ export default function Centres() {
                       state ? "col-span-1" : "col-span-2"
                     }`}
                   >
-                    <option value="">All States & UTs</option>
+                    <option value="">{t("All States & UTs", "सभी राज्य और केंद्र शासित प्रदेश", "सर्व राज्ये आणि केंद्रशासित प्रदेश")}</option>
                     {statesData?.states.map(s => (
                       <option key={s.state} value={s.state}>{s.state}</option>
                     ))}
@@ -338,7 +356,7 @@ export default function Centres() {
                       onChange={e => { setDistrict(e.target.value); setSelectedOsc(null); }}
                       className="col-span-1 border border-rose-200 rounded-xl px-2.5 py-2 text-xs text-rose-900 focus:outline-none focus:border-rose-500 bg-[hsl(350,100%,99%)] cursor-pointer"
                     >
-                      <option value="">All Districts</option>
+                      <option value="">{t("All Districts", "सभी ज़िले", "सर्व जिल्हे")}</option>
                       {districtsData?.districts.map((d) => (
                         <option key={d.district} value={d.district}>{d.district}</option>
                       ))}
@@ -351,7 +369,7 @@ export default function Centres() {
                       className="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-600 border border-rose-200 rounded-xl hover:bg-rose-50 transition-colors w-full"
                     >
                       <X className="w-3.5 h-3.5" />
-                      Reset all filters
+                      {t("Reset all filters", "फ़िल्टर हटाएँ", "फिल्टर काढा")}
                     </button>
                   )}
                 </div>
@@ -366,8 +384,8 @@ export default function Centres() {
                 ) : listData?.data.length === 0 ? (
                   <div className="text-center py-14 text-rose-400">
                     <Search className="w-10 h-10 mx-auto mb-3 opacity-40" />
-                    <p className="font-semibold text-sm">No centres match these filters</p>
-                    <p className="text-xs mt-1">Try resetting or editing your options</p>
+                    <p className="font-semibold text-sm">{t("No centres match these filters", "कोई केंद्र नहीं मिला", "केंद्र सापडले नाही")}</p>
+                    <p className="text-xs mt-1">{t("Try resetting or editing your options", "फ़िल्टर हटाकर फिर खोजें", "फिल्टर काढून पुन्हा शोधा")}</p>
                   </div>
                 ) : (
                   <>
@@ -375,7 +393,7 @@ export default function Centres() {
                       {listData?.data.map((osc) => (
                         <button
                           key={osc.id}
-                          onClick={() => handleCardClick(osc)}
+                          onClick={() => offline || osc.lat === null || osc.lon === null ? navigate(`/centres/${osc.id}`) : handleCardClick(osc)}
                           className="w-full text-left bg-white rounded-2xl p-4 border border-rose-100 shadow-sm hover:shadow-md hover:border-rose-300 transition-all group block relative"
                         >
                           <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -415,7 +433,7 @@ export default function Centres() {
                           disabled={page === 1}
                           className="px-2.5 py-1.5 rounded-lg border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
-                          Prev
+                          {t("Prev", "पिछला", "मागील")}
                         </button>
                         {Array.from({ length: Math.min(5, listData.totalPages) }, (_, i) => {
                           const p = page <= 3 ? i + 1 : page + i - 2;
@@ -440,7 +458,7 @@ export default function Centres() {
                           disabled={page === listData.totalPages}
                           className="px-2.5 py-1.5 rounded-lg border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
-                          Next
+                          {t("Next", "अगला", "पुढील")}
                         </button>
                       </div>
                     )}
@@ -461,6 +479,9 @@ export default function Centres() {
                   </div>
                 </div>
               )}
+              {offline && <div className="p-6 text-rose-900">
+                {t("Map tiles need internet. Centre details are still available.", "नक्शे के लिए इंटरनेट चाहिए। केंद्र की जानकारी उपलब्ध है।", "नकाशासाठी इंटरनेट आवश्यक आहे. केंद्राची माहिती उपलब्ध आहे.")}
+              </div>}
               <div ref={mapRef} className="w-full h-full z-10" />
 
               {/* Floating detail popup on map for active OSC (Split screen styled) */}
@@ -482,19 +503,19 @@ export default function Centres() {
                   <div className="p-4 space-y-3.5 overflow-y-auto flex-1 text-rose-950">
                     {selectedOsc.name && (
                       <div>
-                        <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wide">Administrator</div>
+                        <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wide">{t("Administrator", "प्रशासक", "प्रशासक")}</div>
                         <div className="text-sm font-semibold">{selectedOsc.name}</div>
                       </div>
                     )}
                     {selectedOsc.address && (
                       <div>
-                        <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wide">Address</div>
+                        <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wide">{t("Address", "पता", "पत्ता")}</div>
                         <div className="text-xs text-rose-700 leading-relaxed font-medium">{selectedOsc.address}</div>
                       </div>
                     )}
                     {selectedOsc.email && (
                       <div>
-                        <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wide">Email</div>
+                        <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wide">{t("Email", "ईमेल", "ईमेल")}</div>
                         <a href={`mailto:${selectedOsc.email.toLowerCase()}`} className="text-xs text-rose-600 hover:text-rose-800 break-all font-medium">{selectedOsc.email.toLowerCase()}</a>
                       </div>
                     )}
@@ -503,7 +524,7 @@ export default function Centres() {
                         href={`${BASE}/centres/${selectedOsc.id}`}
                         className="block text-center bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2.5 rounded-xl transition-colors"
                       >
-                        View details
+                        {t("View details", "विवरण देखें", "तपशील पाहा")}
                       </Link>
                       {selectedOsc.lat !== null && selectedOsc.lon !== null && <a
                         href={googleMapsDirectionsUrl({ lat: selectedOsc.lat, lon: selectedOsc.lon })}
@@ -511,7 +532,7 @@ export default function Centres() {
                         rel="noopener noreferrer"
                         className="block text-center bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-bold py-2.5 rounded-xl transition-colors"
                       >
-                        Directions
+                        {t("Directions", "रास्ता", "मार्ग")}
                       </a>}
                     </div>
                   </div>
@@ -522,10 +543,11 @@ export default function Centres() {
             {/* Mobile layout toggle float button */}
               <button
                 onClick={() => { setSelectedOsc(null); setMobileView(v => v === "list" ? "map" : "list"); }}
+                hidden={offline}
                 className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[2000] bg-rose-600 hover:bg-rose-700 text-white font-bold px-6 py-3 rounded-full shadow-2xl flex items-center gap-2 transition-all border border-rose-500"
               >
                 {mobileView === "list" ? <MapIcon className="w-4 h-4" /> : <List className="w-4 h-4" />}
-                {mobileView === "list" ? "Show Map" : "Show List"}
+                {mobileView === "list" ? t("Show Map", "नक्शा देखें", "नकाशा पाहा") : t("Show List", "सूची देखें", "यादी पाहा")}
               </button>
           </div>
         )}

@@ -1,89 +1,53 @@
+import { useText } from "@/components/AccessBar";
 import { Link } from "wouter";
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Phone, MapPin, Search, Heart, Shield, Users, Navigation, ExternalLink, BadgeInfo, Compass, Map, ArrowRight } from "lucide-react";
-import { getMapOscs, getOscStats, type MapResponse, type OscStatsResponse } from "@/lib/local-api";
+import { type OscStatsResponse } from "@/lib/local-api";
 import NearestCentre from "@/components/NearestCentre";
-import { markerIcon } from "@/lib/marker";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+const PreviewMap = lazy(() => import("@/components/PreviewMap"));
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function Home() {
+  const t = useText();
+  const preview = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
   const { data: stats } = useQuery<OscStatsResponse>({
     queryKey: ["osc-stats"],
-    queryFn: getOscStats,
+    queryFn: async () => (await import("@/lib/local-api")).getOscStats(),
+    enabled: visible,
   });
-
-  const { data: mapData } = useQuery<MapResponse>({
-    queryKey: ["oscs-map", "nearest-home"],
-    queryFn: () => getMapOscs(),
-  });
-
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstance = useRef<L.Map | null>(null);
 
   useEffect(() => {
-    if (!mapRef.current) return;
-
-    if (!mapInstance.current) {
-      mapInstance.current = L.map(mapRef.current, {
-        center: [22.5, 82.0],
-        zoom: 4,
-        zoomControl: true,
-      });
-
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        maxZoom: 18,
-      }).addTo(mapInstance.current);
+    if (!preview.current || !window.IntersectionObserver) {
+      setVisible(true);
+      return;
     }
-
-    return () => {
-      if (mapInstance.current) {
-        mapInstance.current.remove();
-        mapInstance.current = null;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
       }
-    };
-  }, []);
-
-  useEffect(() => {
-    const map = mapInstance.current;
-    if (!map || !mapData?.data.length) return;
-
-    // Clear existing markers
-    map.eachLayer(layer => {
-      if (layer instanceof L.Marker) map.removeLayer(layer);
     });
-
-    for (const osc of mapData.data) {
-      L.marker([osc.lat, osc.lon], { icon: markerIcon })
-        .addTo(map)
-        .bindPopup(
-          `<div style="font-family:sans-serif;min-width:145px;line-height:1.4">
-            <div style="font-weight:700;color:#9a3412;margin-bottom:2px">${osc.district}</div>
-            <div style="font-size:11px;color:#78350f;margin-bottom:4px">${osc.state}</div>
-            <a href="${BASE}/centres/${osc.id}" style="font-size:11px;color:#ea580c;font-weight:600;text-decoration:none">View Details →</a>
-          </div>`
-        );
-    }
-  }, [mapData]);
+    observer.observe(preview.current);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="min-h-screen bg-[hsl(350,100%,98%)]">
       {/* Navbar */}
-      <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-rose-100 shadow-sm">
+      <nav className="sticky top-11 z-50 bg-white/95 backdrop-blur border-b border-rose-100 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
           <Link href={`${BASE}/`} className="flex items-center gap-2 font-bold text-rose-700 text-lg">
             <Heart className="w-5 h-5 text-rose-600 fill-rose-600" />
             SakhiSahay
           </Link>
           <div className="flex items-center gap-4">
-            <Link href={`${BASE}/centres`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">Find Centres</Link>
-            <Link href={`${BASE}/help-finder`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">Help Finder</Link>
-            <Link href={`${BASE}/centres?view=states`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">By State</Link>
-            <Link href={`${BASE}/centres?view=map`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors">Map</Link>
+            <Link href={`${BASE}/centres`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("Find Centres", "केंद्र खोजें", "केंद्रे शोधा")}</Link>
+            <Link href={`${BASE}/help-finder`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("Help Finder", "मदद खोजें", "मदत शोधा")}</Link>
+            <Link href={`${BASE}/centres?view=states`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("By State", "राज्यवार", "राज्यानुसार")}</Link>
+            <Link href={`${BASE}/centres?view=map`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors">{t("Map", "नक्शा", "नकाशा")}</Link>
             <a href="tel:181" className="flex items-center gap-1.5 bg-rose-600 text-white text-sm font-bold px-4 py-2 rounded-full hover:bg-rose-700 transition-colors shadow-sm">
               <Phone className="w-3.5 h-3.5" />
               181
@@ -102,29 +66,29 @@ export default function Home() {
             <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur rounded-full px-4 py-2 mb-6">
               <Phone className="w-4 h-4" />
               <span className="font-bold text-lg">181</span>
-              <span className="text-white/80 text-sm">— Free helpline, 24×7</span>
+              <span className="text-white/80 text-sm">{t("— Free helpline, 24×7", "— मुफ़्त हेल्पलाइन, 24×7", "— मोफत हेल्पलाइन, 24×7")}</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-4">
-              Sakhi Kendras —<br />
-              <span className="text-red-200">Safe spaces near you</span>
+              {t("Sakhi Kendras —", "सखी केंद्र", "सखी केंद्रे")}<br />
+              <span className="text-red-200">{t("Safe spaces near you", "आपके पास सुरक्षित जगहें", "तुमच्या जवळची सुरक्षित ठिकाणे")}</span>
             </h1>
             <p className="text-lg sm:text-xl text-rose-100 mb-8 max-w-xl">
-              Find One Stop Centres (OSCs) across India that provide free medical, legal, police, shelter and counselling support to women in distress.
+              {t("Find One Stop Centres (OSCs) across India that provide free medical, legal, police, shelter and counselling support to women in distress.", "भारत भर में सखी केंद्र खोजें। यहाँ महिलाओं को मुफ़्त चिकित्सा, कानूनी मदद, पुलिस सहायता, आश्रय और परामर्श मिलता है।", "भारतभरातील सखी केंद्रे शोधा. येथे महिलांना मोफत वैद्यकीय आणि कायदेशीर मदत, पोलिसांचे सहकार्य, निवारा आणि समुपदेशन मिळते.")}
             </p>
 
             <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
               <Link href={`${BASE}/centres?view=map`} className="inline-flex min-h-14 sm:min-h-20 w-full items-center justify-center gap-2 sm:gap-3 bg-white text-rose-700 font-bold px-4 py-3 sm:py-4 rounded-xl hover:bg-rose-50 transition-colors shadow-md text-xs sm:text-base border border-white col-span-2 sm:col-span-1">
                 <Map className="w-4 h-4 sm:w-5 sm:h-5 text-rose-600 shrink-0" />
-                <span className="text-center leading-tight">Map Explorer</span>
+                <span className="text-center leading-tight">{t("Map Explorer", "नक्शा देखें", "नकाशा पाहा")}</span>
               </Link>
               <Link href={`${BASE}/centres`} className="inline-flex min-h-14 sm:min-h-20 w-full items-center justify-center gap-2 sm:gap-3 bg-white/20 backdrop-blur text-white font-semibold px-4 py-3 sm:py-4 rounded-xl hover:bg-white/30 transition-colors border border-white/30 text-xs sm:text-base col-span-1">
                 <Search className="w-4 h-4 shrink-0" />
-                <span className="text-center leading-tight">Search Directory</span>
+                <span className="text-center leading-tight">{t("Search Directory", "केंद्र खोजें", "केंद्र शोधा")}</span>
               </Link>
               <Link href={`${BASE}/help-finder`} className="inline-flex min-h-14 sm:min-h-20 w-full items-center justify-center gap-2 sm:gap-3 bg-rose-950/25 backdrop-blur text-white font-semibold px-4 py-3 sm:py-4 rounded-xl hover:bg-rose-950/35 transition-colors border border-white/25 text-xs sm:text-base col-span-1">
                 <BadgeInfo className="w-4 h-4 shrink-0" />
-                <span className="text-center leading-tight">Guided Help</span>
+                <span className="text-center leading-tight">{t("Guided Help", "मदद चुनें", "मदत निवडा")}</span>
               </Link>
             </div>
           </div>
@@ -136,14 +100,14 @@ export default function Home() {
                   <Navigation className="w-5 h-5 text-rose-600" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-xl text-rose-950">Find the nearest mapped centre</h2>
+                  <h2 className="font-bold text-xl text-rose-950">{t("Find the nearest mapped centre", "सबसे नज़दीकी केंद्र खोजें", "सर्वात जवळचे केंद्र शोधा")}</h2>
                 </div>
               </div>
             </div>
 
             <div className="p-5 sm:p-6 space-y-4">
               <NearestCentre />
-              <a href="tel:181" className="block text-center text-sm font-bold text-rose-700 underline">Call 181 Helpline</a>
+              <a href="tel:181" className="block text-center text-sm font-bold text-rose-700 underline">{t("Call 181 Helpline", "181 पर कॉल करें", "181 वर फोन करा")}</a>
             </div>
           </div>
           </div>
@@ -163,7 +127,7 @@ export default function Home() {
           <div className="grid lg:grid-cols-[0.85fr_1.15fr]">
             <div className="bg-gradient-to-br from-rose-700 to-rose-600 text-white p-6 sm:p-8">
               <BadgeInfo className="w-8 h-8 text-white/80 mb-4" />
-              <h2 className="text-2xl sm:text-3xl font-bold mb-3">Guided Help Finder</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-3">{t("Guided Help Finder", "मदद चुनें", "मदत निवडा")}</h2>
               <p className="text-rose-50 leading-relaxed">
                 Find relevant One Stop Centre services, emergency contacts, and official guidelines tailored to your needs.
               </p>
@@ -181,7 +145,7 @@ export default function Home() {
                 className="inline-flex items-center justify-center gap-2 bg-rose-600 text-white font-bold px-5 py-3 rounded-xl hover:bg-rose-700 transition-colors"
               >
                 <BadgeInfo className="w-4 h-4" />
-                Open Guided Help Finder
+                {t("Open Guided Help Finder", "मदद चुनें", "मदत निवडा")}
               </Link>
             </div>
           </div>
@@ -225,13 +189,15 @@ export default function Home() {
                 className="inline-flex items-center justify-center gap-2 bg-rose-600 text-white font-bold px-6 py-3 rounded-xl hover:bg-rose-700 transition-colors shadow-sm text-sm"
               >
                 <Map className="w-4 h-4" />
-                Launch Fullscreen Map Explorer
+                {t("Launch Fullscreen Map Explorer", "पूरा नक्शा खोलें", "पूर्ण नकाशा उघडा")}
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
             
             <div className="relative group rounded-xl overflow-hidden border border-rose-100 bg-rose-50/50">
-              <div ref={mapRef} className="w-full h-80 sm:h-96 z-10" />
+              <div ref={preview} className="h-80 sm:h-96">
+                {visible && <Suspense fallback={null}><PreviewMap /></Suspense>}
+              </div>
               
               {/* Expand map floating action */}
               <Link 
@@ -303,8 +269,8 @@ export default function Home() {
         <p className="mb-1">SakhiSahay — Helping women find One Stop Centres across India</p>
         <p className="text-rose-400 text-xs">Data sourced from Ministry of Women & Child Development, Government of India. Not an official government website.</p>
         <div className="flex justify-center gap-6 mt-4">
-          <Link href={`${BASE}/centres`} className="hover:text-white transition-colors">Find Centres</Link>
-          <Link href={`${BASE}/centres?view=states`} className="hover:text-white transition-colors">By State</Link>
+          <Link href={`${BASE}/centres`} className="hover:text-white transition-colors">{t("Find Centres", "केंद्र खोजें", "केंद्रे शोधा")}</Link>
+          <Link href={`${BASE}/centres?view=states`} className="hover:text-white transition-colors">{t("By State", "राज्यवार", "राज्यानुसार")}</Link>
           <a href="tel:181" className="hover:text-white transition-colors">Helpline 181</a>
         </div>
       </footer>
