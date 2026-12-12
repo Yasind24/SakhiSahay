@@ -7,7 +7,9 @@ import { closestCentre, googleMapsDirectionsUrl } from "@/lib/geo";
 export default function NearestCentre() {
   const t = useText();
   const [finding, setFinding] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<
+    "unsupported" | "noPins" | "denied" | "unavailable" | null
+  >(null);
   const [nearest, setNearest] =
     useState<Awaited<ReturnType<typeof findClosest>>>();
 
@@ -18,15 +20,9 @@ export default function NearestCentre() {
 
   function locate() {
     setNearest(undefined);
-    setError("");
+    setError(null);
     if (!navigator.geolocation) {
-      setError(
-        t(
-          "Location is unavailable on this device.",
-          "इस डिवाइस पर लोकेशन उपलब्ध नहीं है।",
-          "या उपकरणावर स्थान उपलब्ध नाही.",
-        ),
-      );
+      setError("unsupported");
       return;
     }
 
@@ -39,30 +35,11 @@ export default function NearestCentre() {
         ).catch(() => undefined);
         setFinding(false);
         if (result) setNearest(result);
-        else
-          setError(
-            t(
-              "No mapped centres are available.",
-              "कोई केंद्र नहीं मिला।",
-              "केंद्र सापडले नाही.",
-            ),
-          );
+        else setError("noPins");
       },
       (reason) => {
         setFinding(false);
-        setError(
-          reason.code === 1
-            ? t(
-                "Location access was denied.",
-                "लोकेशन की अनुमति नहीं मिली।",
-                "स्थान वापरण्याची परवानगी मिळाली नाही.",
-              )
-            : t(
-                "We couldn’t get your location.",
-                "आपकी लोकेशन नहीं मिली।",
-                "तुमचे स्थान मिळाले नाही.",
-              ),
-        );
+        setError(reason.code === 1 ? "denied" : "unavailable");
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 },
     );
@@ -80,31 +57,17 @@ export default function NearestCentre() {
               {nearest.district}, {nearest.state}
             </Link>
             <p>
-              {t("Straight-line distance", "सीधी दूरी", "सरळ अंतर")} ·{" "}
-              {nearest.distanceKm.toFixed(1)} km
+              {t("distance")} · {nearest.distanceKm.toFixed(1)} km
             </p>
             <p>{nearest.address}</p>
-            <p className="text-xs">
-              {t(
-                "Pins can be approximate. Check the address before travelling.",
-                "नक्शे पर स्थान अनुमानित हो सकता है। जाने से पहले पता जाँचें।",
-                "नकाशावरील स्थान अंदाजे असू शकते. जाण्यापूर्वी पत्ता तपासा.",
-              )}
-            </p>
+            <p className="text-xs">{t("approximate")}</p>
           </div>
+        ) : error ? (
+          t(error)
+        ) : finding ? (
+          t("finding")
         ) : (
-          error ||
-          (finding
-            ? t(
-                "Finding the closest mapped centre…",
-                "नज़दीकी केंद्र खोज रहे हैं…",
-                "जवळचे केंद्र शोधत आहोत…",
-              )
-            : t(
-                "Your browser compares distances on this device. Only the destination is included in the Google Maps link.",
-                "दूरी की गणना इसी डिवाइस पर होती है। Google Maps के लिंक में सिर्फ़ केंद्र का स्थान होता है।",
-                "याच उपकरणावर अंतर मोजले जाते. Google Maps च्या लिंकमध्ये फक्त केंद्राचे स्थान असते.",
-              ))
+          t("privacy")
         )}
       </div>
       <div className="grid sm:grid-cols-2 gap-2 text-sm font-bold text-center">
@@ -119,9 +82,7 @@ export default function NearestCentre() {
           ) : (
             <Navigation className="w-4 h-4" />
           )}
-          {finding
-            ? t("Locating…", "खोज रहे हैं…", "शोधत आहोत…")
-            : t("Use my location", "मेरी लोकेशन लें", "माझे स्थान वापरा")}
+          {finding ? t("locating") : t("useLocation")}
         </button>
         {nearest ? (
           <a
@@ -137,7 +98,7 @@ export default function NearestCentre() {
             href="/centres"
             className="rounded-xl bg-rose-50 text-rose-800 px-3 py-3 hover:bg-rose-100"
           >
-            {t("Browse centres", "केंद्र देखें", "केंद्रे पाहा")}
+            {t("browse")}
           </Link>
         )}
       </div>

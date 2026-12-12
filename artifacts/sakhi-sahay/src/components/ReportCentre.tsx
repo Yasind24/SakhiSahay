@@ -8,40 +8,20 @@ export default function ReportCentre({ id }: { id: number }) {
   );
   return (
     <details className="mb-6 rounded-xl border border-rose-200 p-4 text-sm text-rose-900 bg-white">
-      <summary className="font-semibold cursor-pointer">
-        {t(
-          "Check or report a listing",
-          "जानकारी जाँचें या गलती बताएँ",
-          "माहिती तपासा किंवा चूक कळवा",
-        )}
-      </summary>
+      <summary className="font-semibold cursor-pointer">{t("review")}</summary>
       <p className="mt-3">
-        {t(
-          "Details may change. Compare with the",
-          "जानकारी बदल सकती है। यहाँ जाँचें",
-          "माहिती बदलू शकते. येथे तपासा",
-        )}{" "}
+        {t("compare")}{" "}
         <a
           href="https://spniwcd.wcd.gov.in/one-stop-centre-header/documents"
           target="_blank"
           rel="noreferrer"
           className="underline"
         >
-          {t(
-            "government OSC directory",
-            "सरकारी केंद्र सूची",
-            "सरकारी केंद्र यादी",
-          )}
+          {t("government")}
         </a>
         .
       </p>
-      <p className="my-3">
-        {t(
-          "Send the centre ID and issue to the directory team for review. This does not request help.",
-          "समीक्षा के लिए केंद्र का नंबर और गलती का प्रकार भेजें। यहाँ सहायता नहीं माँगी जा सकती।",
-          "तपासणीसाठी केंद्र क्रमांक आणि चुकीचा प्रकार पाठवा. येथे मदत मागता येत नाही.",
-        )}
-      </p>
+      <p className="my-3">{t("reportInfo")}</p>
       {status !== "sent" && (
         <form
           name="centre-review"
@@ -73,47 +53,31 @@ export default function ReportCentre({ id }: { id: number }) {
           <select
             required
             name="issue"
-            aria-label={t("Issue", "गलती", "चूक")}
+            aria-label={t("issue")}
             defaultValue=""
             className="p-2 border rounded-lg"
             disabled={status === "sending"}
           >
             <option disabled value="">
-              {t("Choose an issue", "गलती चुनें", "चूक निवडा")}
+              {t("chooseIssue")}
             </option>
-            <option value="address">
-              {t("Incorrect address", "ग़लत पता", "चुकीचा पत्ता")}
-            </option>
-            <option value="pin">
-              {t("Misplaced pin", "नक्शे में गलती", "नकाशावर चूक")}
-            </option>
-            <option value="contact">
-              {t("Outdated contact", "पुराना संपर्क", "जुना संपर्क")}
-            </option>
-            <option value="closed">
-              {t("Closed centre", "बंद केंद्र", "बंद केंद्र")}
-            </option>
-            <option value="duplicate">
-              {t("Duplicate listing", "दोहरी प्रविष्टि", "दुबार नोंद")}
-            </option>
+            <option value="address">{t("wrongAddress")}</option>
+            <option value="pin">{t("wrongPin")}</option>
+            <option value="contact">{t("oldContact")}</option>
+            <option value="closed">{t("closed")}</option>
+            <option value="duplicate">{t("duplicate")}</option>
           </select>
           <button
             disabled={status === "sending"}
             className="rounded-lg bg-rose-700 text-white px-4 py-2"
           >
-            {t("Send report", "रिपोर्ट भेजें", "अहवाल पाठवा")}
+            {t("send")}
           </button>
         </form>
       )}
       <div role="status">
-        {status === "failed" &&
-          t(
-            "Could not send. Check your connection and retry.",
-            "रिपोर्ट नहीं गई। इंटरनेट जाँचकर फिर भेजें।",
-            "अहवाल गेला नाही. इंटरनेट तपासून पुन्हा पाठवा.",
-          )}
-        {status === "sent" &&
-          t("Report sent for review.", "रिपोर्ट भेजी गई।", "अहवाल पाठवला.")}
+        {status === "failed" && t("failed")}
+        {status === "sent" && t("sent")}
       </div>
     </details>
   );

@@ -7,11 +7,21 @@ import {
 } from "react";
 import { LogOut } from "lucide-react";
 
-type Language = "en" | "hi" | "mr";
+import {
+  isLanguage,
+  names,
+  messages,
+  type Language,
+  type Message,
+} from "@/locales";
 const LanguageContext = createContext<Language>("en");
 export function useText() {
   const language = useContext(LanguageContext);
-  return (en: string, hi: string, mr: string) => ({ en, hi, mr })[language];
+  return (key: Message) => messages[language][key];
+}
+
+export function useLanguage() {
+  return useContext(LanguageContext);
 }
 
 function exit() {
@@ -40,35 +50,36 @@ function Bar({ change }: { change: (lang: Language) => void }) {
   }, []);
   return (
     <div className="sticky top-0 z-[3000] bg-rose-950 text-white">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 h-11 flex items-center gap-2 text-xs">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 h-11 flex items-center gap-1 sm:gap-2 text-xs">
         <select
           aria-label="Language / भाषा"
           className="bg-rose-950 font-semibold h-full"
           value={language}
           onChange={(e) => change(e.target.value as Language)}
         >
-          <option value="en">English</option>
-          <option value="hi">हिन्दी</option>
-          <option value="mr">मराठी</option>
+          {Object.entries(names).map(([code, label]) => (
+            <option key={code} value={code} lang={code}>
+              {label}
+            </option>
+          ))}
         </select>
-        <span role="status" className="mr-auto">
-          {offline && t("Offline", "ऑफ़लाइन", "ऑफलाइन")}
+        <span
+          role="status"
+          className="mr-auto max-sm:absolute max-sm:top-full max-sm:left-0 max-sm:bg-rose-950 max-sm:rounded-br max-sm:px-1"
+        >
+          {offline && t("offline")}
         </span>
-        <span className="text-right text-[10px] sm:text-xs leading-tight">
-          {t(
-            "History isn’t cleared",
-            "इतिहास नहीं मिटेगा",
-            "इतिहास पुसला जाणार नाही",
-          )}
+        <span className="ml-auto text-right text-[10px] sm:text-xs leading-tight">
+          {t("history")}
         </span>
         <button
           type="button"
           onClick={exit}
           aria-keyshortcuts="Escape"
-          className="shrink-0 flex items-center gap-1.5 bg-white text-rose-950 rounded-lg px-2.5 py-2 font-bold"
+          className="shrink-0 flex items-center gap-1 sm:gap-1.5 bg-white text-rose-950 rounded-lg px-1.5 sm:px-2.5 py-2 font-bold"
         >
           <LogOut size={15} />
-          {t("Quick exit", "तुरंत निकलें", "लगेच बाहेर पडा")}
+          {t("exit")}
           <kbd className="hidden sm:inline text-rose-600">Esc</kbd>
         </button>
       </div>
@@ -80,7 +91,7 @@ export default function AccessBar({ children }: { children: ReactNode }) {
   const [language, change] = useState<Language>(() => {
     try {
       const lang = sessionStorage.getItem("language");
-      if (lang === "hi" || lang === "mr") return lang;
+      if (isLanguage(lang)) return lang;
     } catch {
       /* Storage may be unavailable. */
     }

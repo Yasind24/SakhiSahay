@@ -1,4 +1,4 @@
-import { useText } from "@/components/AccessBar";
+import { useLanguage, useText } from "@/components/AccessBar";
 import { useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
@@ -28,8 +28,6 @@ type Urgency = "urgent" | "soon" | "planning";
 
 interface NeedOption {
   id: NeedId;
-  title: string;
-  description: string;
   icon: typeof Hospital;
 }
 
@@ -44,50 +42,34 @@ interface Recommendation {
 const needs: NeedOption[] = [
   {
     id: "medical",
-    title: "Medical help",
-    description: "Medical aid, examination, hospital linkage, or urgent health support.",
     icon: Hospital,
   },
   {
     id: "police",
-    title: "Police help",
-    description: "Immediate safety, complaint support, or police facilitation.",
     icon: Shield,
   },
   {
     id: "legal",
-    title: "Legal support",
-    description: "Legal aid, rights information, FIR or court-related support.",
     icon: Gavel,
   },
   {
     id: "counselling",
-    title: "Counselling",
-    description: "Psycho-social support, emotional distress, or someone to talk to.",
     icon: Brain,
   },
   {
     id: "shelter",
-    title: "Shelter",
-    description: "A temporary safe place or support leaving an unsafe situation.",
     icon: Building2,
   },
   {
     id: "child",
-    title: "Child or minor involved",
-    description: "A girl below 18, child safety issue, or POCSO/JJ linkage may be needed.",
     icon: Baby,
   },
   {
     id: "cyber",
-    title: "Cyber harassment",
-    description: "Online threats, blackmail, stalking, image abuse, or cyber crime.",
     icon: Laptop,
   },
   {
     id: "unsure",
-    title: "I am not sure",
-    description: "Start with a safe, broad route to OSC and helpline support.",
     icon: HelpCircle,
   },
 ];
@@ -204,24 +186,25 @@ function actionClass(tone: Recommendation["actions"][number]["tone"]) {
 
 export default function HelpFinder() {
   const t = useText();
+  const english = useLanguage() === "en";
   const [selectedNeed, setSelectedNeed] = useState<NeedId>("unsure");
   const [urgency, setUrgency] = useState<Urgency>("soon");
   const recommendationRef = useRef<HTMLDivElement>(null);
   const recommendation = useMemo(() => getRecommendation(selectedNeed, urgency), [selectedNeed, urgency]);
   const topics: Record<NeedId, [string, string]> = {
-    medical: [t("", "चिकित्सा सहायता", "वैद्यकीय मदत"), t("", "इलाज और अस्पताल से संपर्क", "उपचार आणि रुग्णालयाशी संपर्क")],
-    police: [t("", "पुलिस सहायता", "पोलिसांची मदत"), t("", "सुरक्षा और शिकायत में मदद", "सुरक्षा आणि तक्रार नोंदवण्यास मदत")],
-    legal: [t("", "कानूनी सहायता", "कायदेशीर मदत"), t("", "अधिकार और अदालती मदद", "हक्क आणि न्यायालयीन मदत")],
-    counselling: [t("", "परामर्श", "समुपदेशन"), t("", "बातचीत और भावनात्मक सहारा", "संवाद आणि भावनिक आधार")],
-    shelter: [t("", "आश्रय", "निवारा"), t("", "कुछ समय के लिए सुरक्षित जगह", "तात्पुरती सुरक्षित जागा")],
-    child: [t("", "बच्चे की सुरक्षा", "बालसुरक्षा"), t("", "18 साल से कम उम्र के बच्चे के लिए मदद", "१८ वर्षांखालील मुलासाठी मदत")],
-    cyber: [t("", "ऑनलाइन उत्पीड़न", "ऑनलाइन छळ"), t("", "ऑनलाइन धमकी या ब्लैकमेल", "ऑनलाइन धमकी किंवा ब्लॅकमेल")],
-    unsure: [t("", "मुझे नहीं पता", "मला खात्री नाही"), t("", "सखी केंद्र या 181 से शुरुआत करें", "सखी केंद्र किंवा 181 पासून सुरुवात करा")],
+    medical: [t("medical"), t("medicalInfo")],
+    police: [t("police"), t("policeInfo")],
+    legal: [t("legal"), t("legalInfo")],
+    counselling: [t("counselling"), t("counsellingInfo")],
+    shelter: [t("shelter"), t("shelterInfo")],
+    child: [t("child"), t("childInfo")],
+    cyber: [t("cyber"), t("cyberInfo")],
+    unsure: [t("unsure"), t("unsureInfo")],
   };
   const [title, description] = topics[selectedNeed];
   const callLabel = (action: Recommendation["actions"][number]) => {
     const number = action.href.slice(4);
-    return t(action.label, number + " पर कॉल करें", number + " वर फोन करा");
+    return english ? action.label : t("call").replace("{number}", number);
   };
   const primaryAction = recommendation.actions[0];
 
@@ -250,8 +233,8 @@ export default function HelpFinder() {
             SakhiSahay
           </Link>
           <div className="flex items-center gap-4">
-            <Link href={`${BASE}/centres`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">Find Centres</Link>
-            <Link href={`${BASE}/centres?view=map`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">Map</Link>
+            <Link href={`${BASE}/centres`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("find")}</Link>
+            <Link href={`${BASE}/centres?view=map`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("map")}</Link>
             <a href="tel:181" className="flex items-center gap-1.5 bg-rose-600 text-white text-sm font-bold px-4 py-2 rounded-full hover:bg-rose-700 transition-colors shadow-sm">
               <Phone className="w-3.5 h-3.5" />
               181
@@ -263,28 +246,28 @@ export default function HelpFinder() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Link href={`${BASE}/`} className="inline-flex items-center gap-1.5 text-rose-600 hover:text-rose-800 text-sm mb-6 transition-colors">
           <ArrowLeft className="w-4 h-4" />
-          Back
+          {t("goBack")}
         </Link>
 
         <section className="grid lg:grid-cols-[0.95fr_1.05fr] gap-6 lg:gap-8 items-start">
           <div>
             <div className="mb-6">
-              <h1 className="text-3xl sm:text-4xl font-bold text-rose-950 mb-3">{t("Guided Help Finder", "अपनी ज़रूरत के अनुसार मदद चुनें", "गरजेनुसार मदत निवडा")}</h1>
+              <h1 className="text-3xl sm:text-4xl font-bold text-rose-950 mb-3">{t("guide")}</h1>
               <p className="text-rose-800 leading-relaxed max-w-2xl">
-                {t("Choose the kind of support needed. The next step is based on official OSC, Mission Shakti, and helpline information.", "अपनी ज़रूरत चुनें और संबंधित हेल्पलाइन देखें।", "तुमची गरज निवडा आणि संबंधित हेल्पलाइन पाहा.")}
+                {t("guideInfo")}
               </p>
             </div>
 
             <div className="bg-white rounded-2xl border border-rose-100 shadow-sm p-4 sm:p-5 mb-5">
               <div className="flex items-center gap-2 mb-4">
                 <Siren className="w-4 h-4 text-rose-600" />
-                <h2 className="font-bold text-rose-950">{t("How urgent is it?", "मदद कितनी जल्दी चाहिए?", "मदत किती लवकर हवी आहे?")}</h2>
+                <h2 className="font-bold text-rose-950">{t("urgency")}</h2>
               </div>
               <div className="grid sm:grid-cols-3 gap-2">
                 {[
-                  { id: "urgent", label: t("Immediate danger", "अभी ख़तरा है", "आत्ता धोका आहे") },
-                  { id: "soon", label: t("Need help soon", "जल्द मदद चाहिए", "लवकर मदत हवी") },
-                  { id: "planning", label: t("Planning ahead", "आगे की तैयारी", "पुढील नियोजन") },
+                  { id: "urgent", label: t("urgent") },
+                  { id: "soon", label: t("soon") },
+                  { id: "planning", label: t("planning") },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -310,8 +293,8 @@ export default function HelpFinder() {
               className="mb-5 flex items-start justify-between gap-4 rounded-2xl border border-rose-200 bg-white p-4 text-left shadow-sm transition hover:bg-rose-50 lg:hidden"
             >
               <span>
-                <span className="block text-xs font-semibold uppercase text-rose-500">{t("Recommended route", "अगला कदम", "पुढील पाऊल")}</span>
-                <span className="mt-1 block font-bold text-rose-950">{title || recommendation.title}</span>
+                <span className="block text-xs font-semibold uppercase text-rose-500">{t("route")}</span>
+                <span className="mt-1 block font-bold text-rose-950">{english ? recommendation.title : title}</span>
                 <span className="mt-1 block text-sm text-rose-700">{callLabel(primaryAction)}</span>
               </span>
               <BadgeInfo className="mt-1 h-5 w-5 shrink-0 text-rose-500" />
@@ -329,9 +312,9 @@ export default function HelpFinder() {
                   }`}
                 >
                   <need.icon className={`w-5 h-5 mb-3 ${selectedNeed === need.id ? "text-white" : "text-rose-500"}`} />
-                  <div className="font-bold mb-1">{topics[need.id][0] || need.title}</div>
+                  <div className="font-bold mb-1">{topics[need.id][0]}</div>
                   <p className={`text-sm leading-relaxed ${selectedNeed === need.id ? "text-rose-50" : "text-rose-700"}`}>
-                    {topics[need.id][1] || need.description}
+                    {topics[need.id][1]}
                   </p>
                 </button>
               ))}
@@ -453,13 +436,13 @@ export default function HelpFinder() {
               <div className="bg-gradient-to-br from-rose-600 to-red-500 text-white p-5 sm:p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-rose-100 text-sm font-semibold mb-1">{t("Recommended route", "अगला कदम", "पुढील पाऊल")}</p>
-                    <h2 className="text-2xl font-bold">{title || recommendation.title}</h2>
+                    <p className="text-rose-100 text-sm font-semibold mb-1">{t("route")}</p>
+                    <h2 className="text-2xl font-bold">{english ? recommendation.title : title}</h2>
                   </div>
                   <BadgeInfo className="w-7 h-7 text-white/70 shrink-0" />
                 </div>
-                <p className="text-rose-50 text-sm leading-relaxed mt-3">{title ? (urgency === "urgent"
-                  ? t("", "तत्काल ख़तरे में 112 पर कॉल करें।", "तातडीचा धोका असल्यास 112 वर फोन करा.")
+                <p className="text-rose-50 text-sm leading-relaxed mt-3">{!english ? (urgency === "urgent"
+                  ? t("danger")
                   : description) : recommendation.body}</p>
               </div>
 
@@ -484,12 +467,12 @@ export default function HelpFinder() {
                 </div>
 
                 <NearestCentre />
-                {title && <p className="text-xs text-rose-700">{t("", "आगे की जानकारी अंग्रेज़ी में है।", "पुढील माहिती इंग्रजीत आहे.")}</p>}
+                {!english && <p className="text-xs text-rose-700">{t("englishNote")}</p>}
 
                 <div>
                   <h3 className="font-bold text-rose-950 mb-3 flex items-center gap-2">
                     <FileText className="w-4 h-4 text-rose-500" />
-                    {t("Keep ready if safe", "सुरक्षित हो तो तैयार रखें", "सुरक्षित असल्यास तयार ठेवा")}
+                    {t("prepare")}
                   </h3>
                   <ul className="space-y-2">
                     {recommendation.checklist.map((item) => (
@@ -501,7 +484,7 @@ export default function HelpFinder() {
                 </div>
 
                 <div className="rounded-2xl border border-rose-100 bg-[hsl(350,100%,99%)] p-4">
-                  <h3 className="font-bold text-rose-950 mb-3">{t("Why this route?", "यह विकल्प क्यों?", "हा पर्याय का?")}</h3>
+                  <h3 className="font-bold text-rose-950 mb-3">{t("why")}</h3>
                   <ul className="space-y-2">
                     {recommendation.officialBasis.map((basis) => (
                       <li key={basis} className="text-sm text-rose-700 leading-relaxed">
@@ -514,7 +497,7 @@ export default function HelpFinder() {
             </div>
 
             <div className="bg-rose-50 border border-rose-200 rounded-2xl p-5">
-              <h2 className="font-bold text-rose-900 mb-3">{t("Official helplines", "सरकारी हेल्पलाइन", "शासकीय हेल्पलाइन")}</h2>
+              <h2 className="font-bold text-rose-900 mb-3">{t("lines")}</h2>
               <div className="grid sm:grid-cols-2 gap-2">
                 {helplines.map((helpline) => (
                   <a
@@ -534,7 +517,7 @@ export default function HelpFinder() {
             </div>
 
             <div className="bg-white border border-rose-100 rounded-2xl p-5">
-              <h2 className="font-bold text-rose-950 mb-3">{t("Official sources", "सरकारी स्रोत", "शासकीय स्रोत")}</h2>
+              <h2 className="font-bold text-rose-950 mb-3">{t("sources")}</h2>
               <div className="space-y-2">
                 {officialLinks.map((link) => (
                   <a

@@ -44,10 +44,10 @@ export default function Home() {
             SakhiSahay
           </Link>
           <div className="flex items-center gap-4">
-            <Link href={`${BASE}/centres`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("Find Centres", "केंद्र खोजें", "केंद्रे शोधा")}</Link>
-            <Link href={`${BASE}/help-finder`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("Help Finder", "मदद खोजें", "मदत शोधा")}</Link>
-            <Link href={`${BASE}/centres?view=states`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("By State", "राज्यवार", "राज्यानुसार")}</Link>
-            <Link href={`${BASE}/centres?view=map`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors">{t("Map", "नक्शा", "नकाशा")}</Link>
+            <Link href={`${BASE}/centres`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden lg:block">{t("find")}</Link>
+            <Link href={`${BASE}/help-finder`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden lg:block">{t("help")}</Link>
+            <Link href={`${BASE}/centres?view=states`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden lg:block">{t("byState")}</Link>
+            <Link href={`${BASE}/centres?view=map`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden min-[380px]:block">{t("map")}</Link>
             <a href="tel:181" className="flex items-center gap-1.5 bg-rose-600 text-white text-sm font-bold px-4 py-2 rounded-full hover:bg-rose-700 transition-colors shadow-sm">
               <Phone className="w-3.5 h-3.5" />
               181
@@ -66,29 +66,29 @@ export default function Home() {
             <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur rounded-full px-4 py-2 mb-6">
               <Phone className="w-4 h-4" />
               <span className="font-bold text-lg">181</span>
-              <span className="text-white/80 text-sm">{t("— Free helpline, 24×7", "— मुफ़्त हेल्पलाइन, 24×7", "— मोफत हेल्पलाइन, 24×7")}</span>
+              <span className="text-white/80 text-sm">{t("free")}</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-4">
-              {t("Sakhi Kendras —", "सखी केंद्र", "सखी केंद्रे")}<br />
-              <span className="text-red-200">{t("Safe spaces near you", "आपके पास सुरक्षित जगहें", "तुमच्या जवळची सुरक्षित ठिकाणे")}</span>
+              {t("brand")}<br />
+              <span className="text-red-200">{t("nearYou")}</span>
             </h1>
             <p className="text-lg sm:text-xl text-rose-100 mb-8 max-w-xl">
-              {t("Find One Stop Centres (OSCs) across India that provide free medical, legal, police, shelter and counselling support to women in distress.", "भारत भर में सखी केंद्र खोजें। यहाँ महिलाओं को मुफ़्त चिकित्सा, कानूनी मदद, पुलिस सहायता, आश्रय और परामर्श मिलता है।", "भारतभरातील सखी केंद्रे शोधा. येथे महिलांना मोफत वैद्यकीय आणि कायदेशीर मदत, पोलिसांचे सहकार्य, निवारा आणि समुपदेशन मिळते.")}
+              {t("intro")}
             </p>
 
             <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
               <Link href={`${BASE}/centres?view=map`} className="inline-flex min-h-14 sm:min-h-20 w-full items-center justify-center gap-2 sm:gap-3 bg-white text-rose-700 font-bold px-4 py-3 sm:py-4 rounded-xl hover:bg-rose-50 transition-colors shadow-md text-xs sm:text-base border border-white col-span-2 sm:col-span-1">
                 <Map className="w-4 h-4 sm:w-5 sm:h-5 text-rose-600 shrink-0" />
-                <span className="text-center leading-tight">{t("Map Explorer", "नक्शा देखें", "नकाशा पाहा")}</span>
+                <span className="text-center leading-tight">{t("exploreMap")}</span>
               </Link>
               <Link href={`${BASE}/centres`} className="inline-flex min-h-14 sm:min-h-20 w-full items-center justify-center gap-2 sm:gap-3 bg-white/20 backdrop-blur text-white font-semibold px-4 py-3 sm:py-4 rounded-xl hover:bg-white/30 transition-colors border border-white/30 text-xs sm:text-base col-span-1">
                 <Search className="w-4 h-4 shrink-0" />
-                <span className="text-center leading-tight">{t("Search Directory", "केंद्र खोजें", "केंद्र शोधा")}</span>
+                <span className="text-center leading-tight">{t("searchDirectory")}</span>
               </Link>
               <Link href={`${BASE}/help-finder`} className="inline-flex min-h-14 sm:min-h-20 w-full items-center justify-center gap-2 sm:gap-3 bg-rose-950/25 backdrop-blur text-white font-semibold px-4 py-3 sm:py-4 rounded-xl hover:bg-rose-950/35 transition-colors border border-white/25 text-xs sm:text-base col-span-1">
                 <BadgeInfo className="w-4 h-4 shrink-0" />
-                <span className="text-center leading-tight">{t("Guided Help", "मदद चुनें", "मदत निवडा")}</span>
+                <span className="text-center leading-tight">{t("guidedHelp")}</span>
               </Link>
             </div>
           </div>
@@ -100,14 +100,14 @@ export default function Home() {
                   <Navigation className="w-5 h-5 text-rose-600" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-xl text-rose-950">{t("Find the nearest mapped centre", "सबसे नज़दीकी केंद्र खोजें", "सर्वात जवळचे केंद्र शोधा")}</h2>
+                  <h2 className="font-bold text-xl text-rose-950">{t("nearest")}</h2>
                 </div>
               </div>
             </div>
 
             <div className="p-5 sm:p-6 space-y-4">
               <NearestCentre />
-              <a href="tel:181" className="block text-center text-sm font-bold text-rose-700 underline">{t("Call 181 Helpline", "181 पर कॉल करें", "181 वर फोन करा")}</a>
+              <a href="tel:181" className="block text-center text-sm font-bold text-rose-700 underline">{t("call181")}</a>
             </div>
           </div>
           </div>
@@ -127,7 +127,7 @@ export default function Home() {
           <div className="grid lg:grid-cols-[0.85fr_1.15fr]">
             <div className="bg-gradient-to-br from-rose-700 to-rose-600 text-white p-6 sm:p-8">
               <BadgeInfo className="w-8 h-8 text-white/80 mb-4" />
-              <h2 className="text-2xl sm:text-3xl font-bold mb-3">{t("Guided Help Finder", "मदद चुनें", "मदत निवडा")}</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-3">{t("guideShort")}</h2>
               <p className="text-rose-50 leading-relaxed">
                 Find relevant One Stop Centre services, emergency contacts, and official guidelines tailored to your needs.
               </p>
@@ -145,7 +145,7 @@ export default function Home() {
                 className="inline-flex items-center justify-center gap-2 bg-rose-600 text-white font-bold px-5 py-3 rounded-xl hover:bg-rose-700 transition-colors"
               >
                 <BadgeInfo className="w-4 h-4" />
-                {t("Open Guided Help Finder", "मदद चुनें", "मदत निवडा")}
+                {t("openGuide")}
               </Link>
             </div>
           </div>
@@ -189,7 +189,7 @@ export default function Home() {
                 className="inline-flex items-center justify-center gap-2 bg-rose-600 text-white font-bold px-6 py-3 rounded-xl hover:bg-rose-700 transition-colors shadow-sm text-sm"
               >
                 <Map className="w-4 h-4" />
-                {t("Launch Fullscreen Map Explorer", "पूरा नक्शा खोलें", "पूर्ण नकाशा उघडा")}
+                {t("fullscreen")}
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -269,8 +269,8 @@ export default function Home() {
         <p className="mb-1">SakhiSahay — Helping women find One Stop Centres across India</p>
         <p className="text-rose-400 text-xs">Data sourced from Ministry of Women & Child Development, Government of India. Not an official government website.</p>
         <div className="flex justify-center gap-6 mt-4">
-          <Link href={`${BASE}/centres`} className="hover:text-white transition-colors">{t("Find Centres", "केंद्र खोजें", "केंद्रे शोधा")}</Link>
-          <Link href={`${BASE}/centres?view=states`} className="hover:text-white transition-colors">{t("By State", "राज्यवार", "राज्यानुसार")}</Link>
+          <Link href={`${BASE}/centres`} className="hover:text-white transition-colors">{t("find")}</Link>
+          <Link href={`${BASE}/centres?view=states`} className="hover:text-white transition-colors">{t("byState")}</Link>
           <a href="tel:181" className="hover:text-white transition-colors">Helpline 181</a>
         </div>
       </footer>

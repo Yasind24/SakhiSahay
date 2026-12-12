@@ -75,7 +75,7 @@ export default function CentreDetail({ params }: Props) {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Link href={`${BASE}/centres`} className="inline-flex items-center gap-1.5 text-rose-600 hover:text-rose-800 text-sm mb-6 transition-colors">
           <ArrowLeft className="w-4 h-4" />
-          {t("Back to Search", "खोज पर लौटें", "शोधावर परत जा")}
+          {t("back")}
         </Link>
 
         {/* Header Card */}
@@ -86,7 +86,7 @@ export default function CentreDetail({ params }: Props) {
                 {osc.state}
               </span>
               <h1 className="text-2xl sm:text-3xl font-bold mb-1">
-                {osc.district} District
+                {osc.district} {t("district")}
               </h1>
               <p className="text-rose-100 text-sm">One Stop Centre (Sakhi Kendra) #{osc.id}</p>
             </div>
@@ -102,7 +102,7 @@ export default function CentreDetail({ params }: Props) {
                 <User className="w-4 h-4 text-rose-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-semibold text-rose-400 uppercase tracking-wide mb-1">{t("Centre Administrator", "केंद्र प्रशासक", "केंद्र प्रशासक")}</div>
+                <div className="text-xs font-semibold text-rose-400 uppercase tracking-wide mb-1">{t("centreAdmin")}</div>
                 <div className="text-rose-900 font-semibold">{osc.name}</div>
               </div>
             </div>
@@ -114,11 +114,11 @@ export default function CentreDetail({ params }: Props) {
                 <MapPin className="w-4 h-4 text-rose-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-semibold text-rose-400 uppercase tracking-wide mb-1">{t("Address", "पता", "पत्ता")}</div>
+                <div className="text-xs font-semibold text-rose-400 uppercase tracking-wide mb-1">{t("address")}</div>
                 <div className="text-rose-900 leading-relaxed text-sm">{osc.address}</div>
                 {osc.lat === null || osc.lon === null ? (
                   <p className="mt-2 text-sm text-rose-800">
-                    {t("Location unconfirmed. Check the address before travelling.", "स्थान की पुष्टि नहीं हुई है। जाने से पहले पता जाँचें।", "स्थानाची खात्री झालेली नाही. जाण्यापूर्वी पत्ता तपासा.")}
+                    {t("unconfirmed")}
                   </p>
                 ) : (
                   <a
@@ -128,7 +128,7 @@ export default function CentreDetail({ params }: Props) {
                   className="inline-flex items-center gap-1.5 mt-2 text-xs text-rose-500 hover:text-rose-700 transition-colors"
                 >
                   <ExternalLink className="w-3 h-3" />
-                  {t("Open Google Maps directions", "Google Maps में रास्ता देखें", "Google Maps मध्ये मार्ग पाहा")}
+                  {t("maps")}
                   </a>
                 )}
                 {osc.lat !== null && osc.lon !== null && (
@@ -139,7 +139,7 @@ export default function CentreDetail({ params }: Props) {
                     className="inline-flex items-center gap-1.5 mt-2 ml-4 text-xs text-rose-500 hover:text-rose-700 transition-colors"
                   >
                     <MapPin className="w-3 h-3" />
-                    {t("View pin", "स्थान देखें", "स्थान पाहा")}
+                    {t("pin")}
                   </a>
                 )}
               </div>
@@ -168,7 +168,7 @@ export default function CentreDetail({ params }: Props) {
         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-5 mb-6">
           <h2 className="font-bold text-rose-800 mb-4 flex items-center gap-2">
             <Phone className="w-4 h-4" />
-            {t("Emergency Helplines", "आपातकालीन हेल्पलाइन", "आपत्कालीन हेल्पलाइन")}
+            {t("emergencyLines")}
           </h2>
           <div className="grid grid-cols-3 gap-3">
             {[
@@ -200,7 +200,7 @@ export default function CentreDetail({ params }: Props) {
             href={`${BASE}/centres`}
             className="flex-1 text-center bg-white text-rose-700 font-semibold py-3 rounded-xl border border-rose-200 hover:bg-rose-50 transition-colors text-sm"
           >
-            {t("Search All Centres", "सभी केंद्र खोजें", "सर्व केंद्रे शोधा")}
+            {t("searchAll")}
           </Link>
         </div>
       </div>
