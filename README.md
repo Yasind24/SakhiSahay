@@ -51,7 +51,7 @@ Her identity and personal details are intentionally omitted.
 *   🗺️ **Interactive Map Explorer:** Visually search and route to the nearest One Stop Centre using official coordinate data, with standard Google Maps navigation linkage.
 *   🧭 **Guided Help Finder:** A safe, non-linear helper tool. Survivors can select what best describes their situation (medical aid, police protection, legal counsel, child safety, cyber harassment) to get immediate action steps, ready checklists, and local helpline numbers.
 *   🔍 **State & District Directories:** Clean, fast, and structured directory search by state/district index, providing direct phone numbers, email addresses, and locations.
-*   🔒 **Privacy-First & Secure:** Zero user login required, zero tracking cookies, and client-side geolocation. Location-based centre discovery runs in the browser; users can also browse by state or district without sharing their location.
+*   🔒 **Privacy-First & Secure:** Zero user login required, zero tracking cookies, and client-side geolocation. Location-based centre discovery runs in the browser; users can also browse by state or district without sharing their location. The map loads tiles from OpenStreetMap. Directions open only on request, and the Google Maps link includes the destination without the user’s coordinates.
 *   📱 **Progressive Web App (PWA):** Instantly installable on any iOS, Android, or desktop device, making the platform accessible offline and easy to access in a single tap on the home screen.
 
 ---
@@ -71,8 +71,8 @@ This project is organized as a monorepo using **pnpm workspaces**:
 ## 🚀 Getting Started
 
 ### Prerequisites
-*   Node.js (v18+)
-*   pnpm (v8+)
+*   Node.js 22.12 or newer
+*   pnpm 10.33.2 (pinned in package.json)
 
 ### Installation
 Clone the repository and install all workspace dependencies from the root directory:
@@ -81,22 +81,22 @@ pnpm install
 ```
 
 ### Running Locally
-To launch both the Vite development server (frontend) and the Express API server (backend) concurrently:
+The web app reads the bundled directory locally. Start it at `http://localhost:5173` with
+
 ```bash
-pnpm run dev
+pnpm --filter @workspace/sakhi-sahay dev
 ```
-*   **Frontend Web:** `http://localhost:5173`
-*   **Backend API:** `http://localhost:5000`
 
 ### Building for Production
 To bundle the frontend build assets:
 ```bash
-pnpm run build
+pnpm --filter @workspace/sakhi-sahay build
 ```
 
-### Verification & Linting
-To perform static analysis and typechecking across all workspace modules:
+### Verification
+Run the directory tests and typecheck the workspace with
 ```bash
+pnpm test
 pnpm run typecheck
 ```
 

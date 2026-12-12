@@ -17,16 +17,21 @@ export function distanceInKm(a: Coordinates, b: Coordinates): number {
   return 2 * earthRadiusKm * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 }
 
-export function googleMapsDirectionsUrl(destination: Coordinates, origin?: Coordinates): string {
+export function closestCentre<T extends Coordinates>(origin: Coordinates, centres: readonly T[]) {
+  let nearest: (T & { distanceKm: number }) | undefined;
+  for (const centre of centres) {
+    const distanceKm = distanceInKm(origin, centre);
+    if (!nearest || distanceKm < nearest.distanceKm) nearest = { ...centre, distanceKm };
+  }
+  return nearest;
+}
+
+export function googleMapsDirectionsUrl(destination: Coordinates): string {
   const params = new URLSearchParams({
     api: "1",
     destination: `${destination.lat},${destination.lon}`,
     travelmode: "driving",
   });
-
-  if (origin) {
-    params.set("origin", `${origin.lat},${origin.lon}`);
-  }
 
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }

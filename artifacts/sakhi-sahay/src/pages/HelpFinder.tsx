@@ -17,10 +17,8 @@ import {
   Phone,
   Shield,
   Siren,
-  Loader2,
 } from "lucide-react";
-import { getMapOscs } from "@/lib/local-api";
-import { distanceInKm, googleMapsDirectionsUrl } from "@/lib/geo";
+import NearestCentre from "@/components/NearestCentre";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -128,65 +126,60 @@ function getRecommendation(need: NeedId, urgency: Urgency): Recommendation {
         ? "This sounds important but not necessarily immediate danger; an OSC can help coordinate the next service."
         : "For planning ahead, use OSC information, helplines, and documents you may want to keep ready.";
 
-  const baseActions = [
-    { label: "Find nearest OSC", href: `${BASE}/`, tone: "primary" as const },
-    { label: "Browse centres", href: `${BASE}/centres`, tone: "outline" as const },
-  ];
-
   const byNeed: Record<NeedId, Recommendation> = {
     medical: {
       title: "Medical aid through OSC support",
       body: `${urgentPrefix} OSCs are officially described as providing medical aid and referral/linkage under one roof.`,
-      actions: [{ label: "Call 112", href: "tel:112", tone: "rose" }, { label: "Call 181", href: "tel:181", tone: "primary" }, ...baseActions],
+      actions: [{ label: "Call 112", href: "tel:112", tone: "rose" }, { label: "Call 181", href: "tel:181", tone: "primary" }],
       checklist: ["Current location", "Nearest landmark", "Any injury details", "Any medicines or medical documents available"],
       officialBasis: ["OSC services include medical aid.", "181 can link callers with appropriate authorities such as hospitals and OSCs."],
     },
     police: {
       title: "Police facilitation and immediate safety",
       body: `${urgentPrefix} OSCs provide police facilitation, and the 181 route can be integrated with police and emergency response helplines.`,
-      actions: [{ label: "Call 112", href: "tel:112", tone: "rose" }, { label: "Call 181", href: "tel:181", tone: "primary" }, ...baseActions],
+      actions: [{ label: "Call 112", href: "tel:112", tone: "rose" }, { label: "Call 181", href: "tel:181", tone: "primary" }],
       checklist: ["Current location", "Whether immediate danger is present", "Name/location of nearest police station if known", "Any incident details you can safely share"],
       officialBasis: ["OSC services include police facilitation.", "181 is listed as a women helpline under Mission Shakti."],
     },
     legal: {
       title: "Legal aid and rights support",
       body: `${urgentPrefix} OSCs are officially listed as providing legal aid; Mission Shakti also lists NALSA legal helpline 15100.`,
-      actions: [{ label: "Call 15100", href: "tel:15100", tone: "primary" }, { label: "Call 181", href: "tel:181", tone: "outline" }, ...baseActions],
+      actions: [{ label: "Call 15100", href: "tel:15100", tone: "primary" }, { label: "Call 181", href: "tel:181", tone: "outline" }],
       checklist: ["Any ID proof available", "Incident date or approximate timeline", "Copies/photos of relevant papers if safe", "Questions you want legal aid to answer"],
       officialBasis: ["OSC services include legal aid.", "Mission Shakti lists Legal (NALSA) Helpline 15100."],
     },
     counselling: {
       title: "Psycho-social counselling and emotional support",
       body: `${urgentPrefix} OSCs provide psycho-social counselling. Mission Shakti also lists Tele MANAS for mental health support.`,
-      actions: [{ label: "Call 181", href: "tel:181", tone: "primary" }, { label: "Call 14416", href: "tel:14416", tone: "outline" }, ...baseActions],
+      actions: [{ label: "Call 181", href: "tel:181", tone: "primary" }, { label: "Call 14416", href: "tel:14416", tone: "outline" }],
       checklist: ["A safe time to talk", "Preferred language if relevant", "Whether you want centre-based support", "A trusted contact, if you have one"],
       officialBasis: ["OSC services include psycho-social counselling.", "Mission Shakti lists Tele MANAS 14416."],
     },
     shelter: {
       title: "Temporary shelter and short-term care",
       body: `${urgentPrefix} OSCs are officially described as providing temporary shelter and short-term care support for women in distress.`,
-      actions: [{ label: "Call 181", href: "tel:181", tone: "primary" }, { label: "Call 112", href: "tel:112", tone: "rose" }, ...baseActions],
+      actions: [{ label: "Call 181", href: "tel:181", tone: "primary" }, { label: "Call 112", href: "tel:112", tone: "rose" }],
       checklist: ["Your current location", "Whether children are with you", "Essential medicines or documents if safe to carry", "A safe transport option if available"],
       officialBasis: ["OSC services include temporary shelter.", "Mission Shakti includes emergency/immediate services and short-term care."],
     },
     child: {
       title: "Child or minor-linked support",
       body: `${urgentPrefix} Official OSC information says girls below 18 are linked with Juvenile Justice and POCSO-related authorities/institutions.`,
-      actions: [{ label: "Call 1098", href: "tel:1098", tone: "rose" }, { label: "Call 181", href: "tel:181", tone: "primary" }, ...baseActions],
+      actions: [{ label: "Call 1098", href: "tel:1098", tone: "rose" }, { label: "Call 181", href: "tel:181", tone: "primary" }],
       checklist: ["Child's approximate age", "Current safety/location", "Guardian/contact information if safe", "Any immediate medical or police need"],
       officialBasis: ["Girls below 18 are served in coordination with JJ and POCSO-linked authorities.", "Mission Shakti lists Child Helpline 1098."],
     },
     cyber: {
       title: "Cyber harassment and digital abuse",
       body: `${urgentPrefix} Use the National Cyber Crime helpline for cyber incidents, and OSC/181 for safety, legal, counselling, or police-linked support.`,
-      actions: [{ label: "Call 1930", href: "tel:1930", tone: "primary" }, { label: "Call 181", href: "tel:181", tone: "outline" }, ...baseActions],
+      actions: [{ label: "Call 1930", href: "tel:1930", tone: "primary" }, { label: "Call 181", href: "tel:181", tone: "outline" }],
       checklist: ["Do not delete evidence if it is safe to keep", "Screenshots or URLs", "Phone numbers/usernames involved", "Whether there is physical danger too"],
       officialBasis: ["Mission Shakti lists National Cyber Crime Helpline 1930.", "OSC support includes legal aid, counselling, and police facilitation."],
     },
     unsure: {
       title: "Start with OSC or 181",
       body: `${urgentPrefix} OSCs are designed for integrated support under one roof, so they are a strong first route when the exact service is unclear.`,
-      actions: [{ label: "Call 181", href: "tel:181", tone: "primary" }, { label: "Call 112 if urgent", href: "tel:112", tone: "rose" }, ...baseActions],
+      actions: [{ label: "Call 181", href: "tel:181", tone: "primary" }, { label: "Call 112 if urgent", href: "tel:112", tone: "rose" }],
       checklist: ["Where you are now", "What feels unsafe or confusing", "Whether you need medical, police, legal, counselling, or shelter help", "Any trusted person who can assist"],
       officialBasis: ["OSC provides integrated support and assistance under one roof.", "Women can access OSC by herself, through another person, or through 181."],
     },
@@ -207,57 +200,6 @@ export default function HelpFinder() {
   const recommendationRef = useRef<HTMLDivElement>(null);
   const recommendation = useMemo(() => getRecommendation(selectedNeed, urgency), [selectedNeed, urgency]);
   const primaryAction = recommendation.actions[0];
-
-  const [findingLocation, setFindingLocation] = useState(false);
-
-  const findNearestCentre = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (findingLocation) return;
-
-    if (!navigator.geolocation) {
-      alert("Location services are not supported by your browser. Redirecting to the centres directory.");
-      window.location.href = `${BASE}/centres`;
-      return;
-    }
-
-    setFindingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setFindingLocation(false);
-        const origin = {
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
-        };
-
-        const mapData = getMapOscs();
-        if (!mapData || !mapData.data.length) {
-          alert("Could not load center coordinates. Redirecting to the centres directory.");
-          window.location.href = `${BASE}/centres`;
-          return;
-        }
-
-        const closest = mapData.data
-          .map((osc) => ({ ...osc, distanceKm: distanceInKm(origin, { lat: osc.lat, lon: osc.lon }) }))
-          .sort((a, b) => a.distanceKm - b.distanceKm)[0];
-
-        const directionsUrl = googleMapsDirectionsUrl({ lat: closest.lat, lon: closest.lon }, origin);
-        window.open(directionsUrl, "_blank", "noopener,noreferrer");
-      },
-      (error) => {
-        setFindingLocation(false);
-        if (error.code === error.PERMISSION_DENIED) {
-          const proceed = confirm("Location access was denied. To find the nearest OSC, please enable location permissions. Would you like to browse centres manually instead?");
-          if (proceed) {
-            window.location.href = `${BASE}/centres`;
-          }
-        } else {
-          alert("Unable to retrieve your location. Redirecting to the centres directory.");
-          window.location.href = `${BASE}/centres`;
-        }
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 5 * 60 * 1000 },
-    );
-  };
 
   const showRecommendation = () => {
     window.setTimeout(() => {
@@ -501,22 +443,21 @@ export default function HelpFinder() {
                     <a
                       key={`${action.label}-${action.href}`}
                       href={action.href}
-                      onClick={action.label === "Find nearest OSC" ? findNearestCentre : undefined}
                       target={action.external ? "_blank" : undefined}
                       rel={action.external ? "noopener noreferrer" : undefined}
                       className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold transition-colors ${actionClass(action.tone)}`}
                     >
-                      {action.label === "Find nearest OSC" && findingLocation ? (
-                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                      ) : action.href.startsWith("tel:") ? (
+                      {action.href.startsWith("tel:") ? (
                         <Phone className="w-4 h-4 shrink-0" />
                       ) : (
                         <MapPin className="w-4 h-4 shrink-0" />
                       )}
-                      {action.label === "Find nearest OSC" && findingLocation ? "Locating..." : action.label}
+                      {action.label}
                     </a>
                   ))}
                 </div>
+
+                <NearestCentre />
 
                 <div>
                   <h3 className="font-bold text-rose-950 mb-3 flex items-center gap-2">

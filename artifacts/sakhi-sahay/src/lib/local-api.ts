@@ -101,8 +101,11 @@ function isDuplicateSampleCoordinate(osc: OscEntry): boolean {
   );
 }
 
-function visibleOscs(): OscEntry[] {
-  return ALL_OSCS.filter((osc) => !isDuplicateSampleCoordinate(osc));
+const visibleOscs = ALL_OSCS.filter((osc) => !isDuplicateSampleCoordinate(osc));
+
+export function matchesSearch(osc: OscEntry, query: string): boolean {
+  const text = [osc.state, osc.district, osc.name, osc.address].join(" ").toLowerCase();
+  return query.toLowerCase().trim().split(/\s+/).every(word => text.includes(word));
 }
 
 function getCoords(district: string, state: string) {
@@ -130,7 +133,7 @@ export function getOscs(params: {
   limit?: number;
 }): OscsResponse {
   const { state, district, q } = params;
-  let filtered = visibleOscs();
+  let filtered = visibleOscs;
 
   if (state) {
     filtered = filtered.filter((osc) => osc.state.toLowerCase() === state.toLowerCase());
@@ -141,14 +144,7 @@ export function getOscs(params: {
   }
 
   if (q) {
-    const query = q.toLowerCase();
-    filtered = filtered.filter(
-      (osc) =>
-        osc.state.toLowerCase().includes(query) ||
-        osc.district.toLowerCase().includes(query) ||
-        osc.name.toLowerCase().includes(query) ||
-        osc.address.toLowerCase().includes(query),
-    );
+    filtered = filtered.filter(osc => matchesSearch(osc, q));
   }
 
   const page = Math.max(1, params.page ?? 1);
@@ -163,7 +159,7 @@ export function getOscs(params: {
 export function getStates(): StatesResponse {
   const stateMap = new Map<string, number>();
 
-  for (const osc of visibleOscs()) {
+  for (const osc of visibleOscs) {
     stateMap.set(osc.state, (stateMap.get(osc.state) ?? 0) + 1);
   }
 
@@ -177,7 +173,7 @@ export function getStates(): StatesResponse {
 export function getDistricts(state: string): DistrictsResponse {
   const districtMap = new Map<string, number>();
 
-  for (const osc of visibleOscs()) {
+  for (const osc of visibleOscs) {
     if (osc.state.toLowerCase() === state.toLowerCase()) {
       districtMap.set(osc.district, (districtMap.get(osc.district) ?? 0) + 1);
     }
@@ -192,8 +188,8 @@ export function getDistricts(state: string): DistrictsResponse {
 
 export function getMapOscs(state?: string): MapResponse {
   const oscs = state
-    ? visibleOscs().filter((osc) => osc.state.toLowerCase() === state.toLowerCase())
-    : visibleOscs();
+    ? visibleOscs.filter((osc) => osc.state.toLowerCase() === state.toLowerCase())
+    : visibleOscs;
 
   const data = oscs.flatMap((osc) => {
     const withLocation = withCoords(osc);
@@ -211,7 +207,7 @@ export function getOscById(id: number): OscWithCoords | undefined {
 }
 
 export function getOscStats(): OscStatsResponse {
-  const oscs = visibleOscs();
+  const oscs = visibleOscs;
   const stateMap = new Map<string, number>();
   const districtSet = new Set<string>();
 

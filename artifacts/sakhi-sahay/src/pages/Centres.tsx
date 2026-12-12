@@ -2,23 +2,13 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Link } from "wouter";
 import { Search, MapPin, Phone, ArrowLeft, Heart, X, Loader2, Map as MapIcon, List, ChevronRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { markerIcon } from "@/lib/marker";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { getDistricts, getOscs, getStates, getMapOscs, type OscsResponse, type StatesResponse, type MapResponse } from "@/lib/local-api";
+import { getDistricts, getOscs, getStates, getMapOscs, matchesSearch, type OscWithCoords, type OscsResponse, type StatesResponse, type MapResponse } from "@/lib/local-api";
 import { googleMapsDirectionsUrl } from "@/lib/geo";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-// Leaflet default icon fix
-const markerIcon = L.icon({
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-});
 
 export default function Centres() {
   const params = new URLSearchParams(
@@ -41,22 +31,23 @@ export default function Centres() {
     viewParam === "map" ? "map" : "list"
   );
   
-  const [selectedOsc, setSelectedOsc] = useState<any>(null);
+  const [selectedOsc, setSelectedOsc] = useState<OscWithCoords | null>(null);
 
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
-  const markersRef = useRef<L.Marker[]>([]);
+  const markersRef = useRef(new Map<number, L.Marker>());
   const listScrollRef = useRef<HTMLDivElement>(null);
 
   // Debounce search query
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search), 350);
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
     return () => clearTimeout(t);
   }, [search]);
 
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
+    setSelectedOsc(null);
   }, [debouncedSearch, state, district]);
 
   // Reset scroll of list when page changes
@@ -64,7 +55,7 @@ export default function Centres() {
     if (listScrollRef.current) {
       listScrollRef.current.scrollTop = 0;
     }
-  }, [page]);
+  }, [page, debouncedSearch, state, district]);
 
   const queryParams = new URLSearchParams();
   if (debouncedSearch) queryParams.set("q", debouncedSearch);
@@ -106,13 +97,7 @@ export default function Centres() {
       items = items.filter(osc => osc.district.toLowerCase() === district.toLowerCase());
     }
     if (debouncedSearch) {
-      const q = debouncedSearch.toLowerCase();
-      items = items.filter(osc => 
-        osc.state.toLowerCase().includes(q) ||
-        osc.district.toLowerCase().includes(q) ||
-        osc.name.toLowerCase().includes(q) ||
-        osc.address.toLowerCase().includes(q)
-      );
+      items = items.filter(osc => matchesSearch(osc, debouncedSearch));
     }
     return items;
   }, [mapData, district, debouncedSearch]);
@@ -125,6 +110,8 @@ export default function Centres() {
   }, []);
 
   const selectStateFromGrid = (stateName: string) => {
+    clearFilters();
+    setMobileView("list");
     setState(stateName);
     setDistrict("");
     setActiveTab("explorer");
@@ -159,12 +146,11 @@ export default function Centres() {
 
   // Adjust size when tab or mobile toggle switches
   useEffect(() => {
-    if (mapInstance.current) {
-      setTimeout(() => {
-        mapInstance.current?.invalidateSize();
-      }, 150);
-    }
-  }, [mobileView, activeTab]);
+    const map = mapInstance.current;
+    if (!map) return;
+    map.invalidateSize();
+    if (!selectedOsc) map.closePopup();
+  }, [mobileView, activeTab, selectedOsc]);
 
   // Add map markers and handle fits
   useEffect(() => {
@@ -173,11 +159,9 @@ export default function Centres() {
 
     // Clear existing markers
     markersRef.current.forEach(m => map.removeLayer(m));
-    markersRef.current = [];
+    markersRef.current.clear();
 
     if (!filteredMapOscs.length) return;
-
-    const newMarkers: L.Marker[] = [];
 
     for (const osc of filteredMapOscs) {
       const marker = L.marker([osc.lat, osc.lon], { icon: markerIcon })
@@ -194,37 +178,32 @@ export default function Centres() {
         .on("click", () => {
           setSelectedOsc(osc);
         });
-      newMarkers.push(marker);
+      markersRef.current.set(osc.id, marker);
     }
 
-    markersRef.current = newMarkers;
+  }, [filteredMapOscs, activeTab]);
 
-    // Smart pan/bounds fitting
-    if (filteredMapOscs.length > 0) {
+  // Fit again once the mobile map has a visible size.
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (map && !selectedOsc && filteredMapOscs.length > 0) {
       const bounds = L.latLngBounds(filteredMapOscs.map(o => [o.lat, o.lon] as L.LatLngTuple));
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
     }
-  }, [filteredMapOscs, activeTab]);
+  }, [filteredMapOscs, activeTab, mobileView, selectedOsc]);
 
-  const handleCardClick = (osc: any) => {
+  const handleCardClick = (osc: OscWithCoords) => {
     setSelectedOsc(osc);
     setMobileView("map");
     const map = mapInstance.current;
     if (map && osc.lat && osc.lon) {
       map.setView([osc.lat, osc.lon], 13);
-      // Find matching marker and open popup
-      const marker = markersRef.current.find(m => {
-        const latLng = m.getLatLng();
-        return latLng.lat === osc.lat && latLng.lng === osc.lon;
-      });
-      if (marker) {
-        marker.openPopup();
-      }
+      markersRef.current.get(osc.id)?.openPopup();
     }
   };
 
   return (
-    <div className="min-h-screen bg-[hsl(350,100%,98%)] flex flex-col h-screen overflow-hidden">
+    <div className="bg-[hsl(350,100%,98%)] flex flex-col h-dvh overflow-hidden">
       {/* Navbar */}
       <nav className="sticky top-0 z-[1000] bg-white/95 backdrop-blur border-b border-rose-100 shadow-sm shrink-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
@@ -328,6 +307,7 @@ export default function Centres() {
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-400" />
                   <input
                     type="search"
+                    aria-label="Search centres"
                     placeholder="Search by district, address, or coordinator…"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
@@ -338,6 +318,7 @@ export default function Centres() {
                 {/* Dropdowns */}
                 <div className="grid grid-cols-2 gap-2">
                   <select
+                    aria-label="State or union territory"
                     value={state}
                     onChange={e => { setState(e.target.value); setDistrict(""); setSelectedOsc(null); }}
                     className={`border border-rose-200 rounded-xl px-2.5 py-2 text-xs text-rose-900 focus:outline-none focus:border-rose-500 bg-[hsl(350,100%,99%)] cursor-pointer ${
@@ -352,12 +333,13 @@ export default function Centres() {
 
                   {state && (
                     <select
+                      aria-label="District"
                       value={district}
                       onChange={e => { setDistrict(e.target.value); setSelectedOsc(null); }}
                       className="col-span-1 border border-rose-200 rounded-xl px-2.5 py-2 text-xs text-rose-900 focus:outline-none focus:border-rose-500 bg-[hsl(350,100%,99%)] cursor-pointer"
                     >
                       <option value="">All Districts</option>
-                      {(districtsData as any)?.districts?.map((d: any) => (
+                      {districtsData?.districts.map((d) => (
                         <option key={d.district} value={d.district}>{d.district}</option>
                       ))}
                     </select>
@@ -376,7 +358,7 @@ export default function Centres() {
               </div>
 
               {/* Scrollable list of cards */}
-              <div ref={listScrollRef} className="flex-1 overflow-y-auto p-4 bg-[hsl(350,100%,99%)] space-y-3">
+              <div ref={listScrollRef} className="flex-1 overflow-y-auto p-4 pb-28 lg:pb-4 bg-[hsl(350,100%,99%)] space-y-3">
                 {isLoadingList ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <div key={i} className="bg-white rounded-2xl p-4 border border-rose-100 animate-pulse h-28" />
@@ -384,7 +366,7 @@ export default function Centres() {
                 ) : listData?.data.length === 0 ? (
                   <div className="text-center py-14 text-rose-400">
                     <Search className="w-10 h-10 mx-auto mb-3 opacity-40" />
-                    <p className="font-semibold text-sm">No centers match filters</p>
+                    <p className="font-semibold text-sm">No centres match these filters</p>
                     <p className="text-xs mt-1">Try resetting or editing your options</p>
                   </div>
                 ) : (
@@ -441,6 +423,7 @@ export default function Centres() {
                           return (
                             <button
                               key={p}
+                              aria-current={p === page ? "page" : undefined}
                               onClick={() => setPage(p)}
                               className={`w-8 h-8 rounded-lg text-xs font-bold transition-colors ${
                                 p === page
@@ -482,13 +465,14 @@ export default function Centres() {
 
               {/* Floating detail popup on map for active OSC (Split screen styled) */}
               {selectedOsc && (
-                <div className="absolute bottom-4 left-4 right-4 lg:relative lg:bottom-auto lg:left-auto lg:right-auto lg:w-80 bg-white rounded-2xl lg:rounded-none shadow-2xl lg:shadow-none border border-rose-100 lg:border-l lg:border-t-0 overflow-hidden lg:overflow-y-auto shrink-0 z-[1000] flex flex-col max-h-[42%] lg:max-h-none lg:h-full lg:absolute lg:top-0 lg:right-0">
+                <div className="absolute bottom-20 left-4 right-4 lg:bottom-auto lg:left-auto lg:w-80 bg-white rounded-2xl lg:rounded-none shadow-2xl lg:shadow-none border border-rose-100 lg:border-l lg:border-t-0 overflow-hidden lg:overflow-y-auto shrink-0 z-[1000] flex flex-col max-h-[42%] lg:max-h-none lg:h-full lg:absolute lg:top-0 lg:right-0">
                   <div className="p-4 bg-gradient-to-br from-rose-600 via-rose-500 to-red-500 text-white flex items-center justify-between shrink-0">
                     <div className="min-w-0">
                       <span className="text-[9px] font-extrabold bg-white/25 px-2 py-0.5 rounded-full uppercase">{selectedOsc.state}</span>
                       <h2 className="text-base font-black mt-1 leading-tight truncate">{selectedOsc.district}</h2>
                     </div>
                     <button
+                      aria-label="Close centre details"
                       onClick={() => setSelectedOsc(null)}
                       className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/35 flex items-center justify-center font-bold text-white transition-all text-xs shrink-0"
                     >
@@ -521,14 +505,14 @@ export default function Centres() {
                       >
                         View details
                       </Link>
-                      <a
+                      {selectedOsc.lat !== null && selectedOsc.lon !== null && <a
                         href={googleMapsDirectionsUrl({ lat: selectedOsc.lat, lon: selectedOsc.lon })}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="block text-center bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-bold py-2.5 rounded-xl transition-colors"
                       >
                         Directions
-                      </a>
+                      </a>}
                     </div>
                   </div>
                 </div>
@@ -536,15 +520,13 @@ export default function Centres() {
             </div>
 
             {/* Mobile layout toggle float button */}
-            {(!selectedOsc || mobileView === "list") && (
               <button
-                onClick={() => setMobileView(v => v === "list" ? "map" : "list")}
+                onClick={() => { setSelectedOsc(null); setMobileView(v => v === "list" ? "map" : "list"); }}
                 className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[2000] bg-rose-600 hover:bg-rose-700 text-white font-bold px-6 py-3 rounded-full shadow-2xl flex items-center gap-2 transition-all border border-rose-500"
               >
                 {mobileView === "list" ? <MapIcon className="w-4 h-4" /> : <List className="w-4 h-4" />}
                 {mobileView === "list" ? "Show Map" : "Show List"}
               </button>
-            )}
           </div>
         )}
       </div>

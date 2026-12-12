@@ -1,32 +1,25 @@
 import { Link } from "wouter";
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Phone, MapPin, Search, Heart, Shield, Users, Navigation, Loader2, ExternalLink, BadgeInfo, Compass, Map, ArrowRight } from "lucide-react";
+import { Phone, MapPin, Search, Heart, Shield, Users, Navigation, ExternalLink, BadgeInfo, Compass, Map, ArrowRight } from "lucide-react";
 import { getMapOscs, getOscStats, type MapResponse, type OscStatsResponse } from "@/lib/local-api";
-import { distanceInKm, googleMapsDirectionsUrl, type Coordinates } from "@/lib/geo";
+import NearestCentre from "@/components/NearestCentre";
+import { markerIcon } from "@/lib/marker";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-type FinderState = "idle" | "locating" | "found" | "blocked" | "unavailable" | "error";
-
 export default function Home() {
-  const [finderState, setFinderState] = useState<FinderState>("idle");
-  const [nearest, setNearest] = useState<(MapResponse["data"][number] & { distanceKm: number }) | null>(null);
-  const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
-
   const { data: stats } = useQuery<OscStatsResponse>({
     queryKey: ["osc-stats"],
     queryFn: getOscStats,
   });
 
-  const { data: mapData, isLoading: isLoadingMapData } = useQuery<MapResponse>({
+  const { data: mapData } = useQuery<MapResponse>({
     queryKey: ["oscs-map", "nearest-home"],
     queryFn: () => getMapOscs(),
   });
-
-  const mappedCentreCount = mapData?.data.length ?? 0;
 
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
@@ -64,16 +57,6 @@ export default function Home() {
       if (layer instanceof L.Marker) map.removeLayer(layer);
     });
 
-    const markerIcon = L.icon({
-      iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-      iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-      shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-      iconSize: [25, 41],
-      iconAnchor: [12, 41],
-      popupAnchor: [1, -34],
-      shadowSize: [41, 41],
-    });
-
     for (const osc of mapData.data) {
       L.marker([osc.lat, osc.lon], { icon: markerIcon })
         .addTo(map)
@@ -86,51 +69,6 @@ export default function Home() {
         );
     }
   }, [mapData]);
-
-  const finderMessage = useMemo(() => {
-    if (finderState === "blocked") return "Location permission was blocked. You can still browse centres by state or use the map.";
-    if (finderState === "unavailable") return "Your browser could not share a location right now. Try searching by district instead.";
-    if (finderState === "error") return "Something went wrong while finding the nearest mapped centre. Please try again.";
-    if (finderState === "found" && nearest) return `${nearest.district}, ${nearest.state} is the closest mapped OSC we found.`;
-    return "Share your location privately in the browser to route to the nearest mapped One Stop Centre.";
-  }, [finderState, nearest]);
-
-  const findNearestCentre = () => {
-    if (!navigator.geolocation) {
-      setFinderState("unavailable");
-      return;
-    }
-
-    if (!mapData?.data.length) {
-      setFinderState("error");
-      return;
-    }
-
-    setFinderState("locating");
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const origin = {
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
-        };
-
-        const closest = mapData.data
-          .map((osc) => ({ ...osc, distanceKm: distanceInKm(origin, { lat: osc.lat, lon: osc.lon }) }))
-          .sort((a, b) => a.distanceKm - b.distanceKm)[0];
-
-        setUserLocation(origin);
-        setNearest(closest);
-        setFinderState("found");
-
-        const directionsUrl = googleMapsDirectionsUrl({ lat: closest.lat, lon: closest.lon }, origin);
-        window.open(directionsUrl, "_blank", "noopener,noreferrer");
-      },
-      (error) => {
-        setFinderState(error.code === error.PERMISSION_DENIED ? "blocked" : "unavailable");
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 5 * 60 * 1000 },
-    );
-  };
 
   return (
     <div className="min-h-screen bg-[hsl(350,100%,98%)]">
@@ -198,71 +136,14 @@ export default function Home() {
                   <Navigation className="w-5 h-5 text-rose-600" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-xl text-rose-950">Nearest real OSC routing</h2>
-                  <p className="text-sm text-rose-700 mt-1 leading-relaxed">{finderMessage}</p>
+                  <h2 className="font-bold text-xl text-rose-950">Find the nearest mapped centre</h2>
                 </div>
               </div>
             </div>
 
             <div className="p-5 sm:p-6 space-y-4">
-              {nearest ? (
-                <div className="rounded-xl border border-rose-100 bg-rose-50/70 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="text-xs font-semibold text-rose-500 uppercase">Closest mapped centre</div>
-                      <div className="font-bold text-rose-950 mt-1">{nearest.district}, {nearest.state}</div>
-                      <div className="text-sm text-rose-700 mt-1">{nearest.distanceKm.toFixed(1)} km away approx.</div>
-                    </div>
-                    <MapPin className="w-5 h-5 text-rose-500 shrink-0" />
-                  </div>
-                  {nearest.address && <p className="text-xs text-rose-700/80 mt-3 line-clamp-2">{nearest.address}</p>}
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="rounded-xl bg-rose-50 border border-rose-100 p-3">
-                    <div className="font-black text-rose-800">{mappedCentreCount || "—"}</div>
-                    <div className="text-[11px] text-rose-500">mapped</div>
-                  </div>
-                  <div className="rounded-xl bg-rose-50 border border-rose-100 p-3">
-                    <div className="font-black text-rose-700">181</div>
-                    <div className="text-[11px] text-rose-500">helpline</div>
-                  </div>
-                  <div className="rounded-xl bg-red-50 border border-red-100 p-3">
-                    <div className="font-black text-red-700">Maps</div>
-                    <div className="text-[11px] text-red-600">routing</div>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid sm:grid-cols-2 gap-3">
-                <button
-                  onClick={findNearestCentre}
-                  disabled={finderState === "locating" || isLoadingMapData || mappedCentreCount === 0}
-                  className="inline-flex items-center justify-center gap-2 bg-rose-600 text-white font-bold px-4 py-3 rounded-xl hover:bg-rose-700 transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
-                >
-                  {finderState === "locating" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
-                  Use my location
-                </button>
-                {nearest ? (
-                  <a
-                    href={googleMapsDirectionsUrl({ lat: nearest.lat, lon: nearest.lon }, userLocation ?? undefined)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 bg-white border border-rose-200 text-rose-700 font-bold px-4 py-3 rounded-xl hover:bg-rose-50 transition-colors"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    Open directions
-                  </a>
-                ) : (
-                  <a
-                    href="tel:181"
-                    className="inline-flex items-center justify-center gap-2 bg-rose-50 border border-rose-200 text-rose-800 font-bold px-4 py-3 rounded-xl hover:bg-rose-100 transition-colors"
-                  >
-                    <Phone className="w-4 h-4" />
-                    Call 181 Helpline
-                  </a>
-                )}
-              </div>
+              <NearestCentre />
+              <a href="tel:181" className="block text-center text-sm font-bold text-rose-700 underline">Call 181 Helpline</a>
             </div>
           </div>
           </div>
@@ -320,12 +201,12 @@ export default function Home() {
                 Explore One Stop Centres Across India
               </h2>
               <p className="text-rose-800 leading-relaxed mb-6">
-                Locate critical support centres nearest to you. Pan and zoom the live preview map to find your district, click any pin to view details, and instantly access verified routing and contact information.
+                Locate critical support centres nearest to you. Pan and zoom the live preview map to find your district, click any pin to view details, and see the listed address and contact information.
               </p>
               
               <div className="space-y-4 mb-6">
                 {[
-                  { title: "Precise GPS Coordinates", desc: "Every center is checked against official coordinates for accurate navigation." },
+                  { title: "Map locations", desc: "Some pins are approximate. Check the listed address before travelling." },
                   { title: "State-wise Directory Linkage", desc: "Easily navigate between visual maps and detailed directory listings." },
                   { title: "One-Click Turn Directions", desc: "Instantly launch Google Maps with pre-routed driving directions." }
                 ].map((feature, i) => (
