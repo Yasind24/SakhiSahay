@@ -60,7 +60,7 @@ export default function FloatingActions() {
 
   return (
     <>
-      {canShowInstall && (
+      {canShowInstall && installPrompt && (
         <button
           type="button"
           onClick={installApp}

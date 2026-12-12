@@ -1,10 +1,18 @@
 import { useText } from "@/components/AccessBar";
 import { useState } from "react";
 import { Link } from "wouter";
-import { ExternalLink, Loader2, Navigation } from "lucide-react";
+import {
+  ExternalLink,
+  Loader2,
+  Navigation,
+  Search,
+  LockKeyhole,
+} from "lucide-react";
 import { closestCentre, googleMapsDirectionsUrl } from "@/lib/geo";
 
-export default function NearestCentre() {
+export default function NearestCentre({
+  hero = false,
+}: { hero?: boolean } = {}) {
   const t = useText();
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState<
@@ -46,7 +54,7 @@ export default function NearestCentre() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className={hero ? "hero-finder" : "space-y-3"}>
       <div role="status" className="text-sm text-rose-800">
         {nearest ? (
           <div className="rounded-xl border border-rose-100 bg-rose-50 p-4 space-y-1">
@@ -67,10 +75,25 @@ export default function NearestCentre() {
         ) : finding ? (
           t("finding")
         ) : (
-          t("privacy")
+          <span className="inline-flex items-start gap-2">
+            <LockKeyhole className="mt-0.5 shrink-0" size={14} />
+            {t("privacy")}
+          </span>
         )}
       </div>
-      <div className="grid sm:grid-cols-2 gap-2 text-sm font-bold text-center">
+      <div
+        className={
+          hero
+            ? "hero-actions"
+            : "grid sm:grid-cols-2 gap-2 text-sm font-bold text-center"
+        }
+      >
+        {hero && (
+          <Link className="primary-action" href="/centres">
+            <Search size={19} />
+            {t("searchDirectory")}
+          </Link>
+        )}
         <button
           type="button"
           onClick={locate}
@@ -94,12 +117,14 @@ export default function NearestCentre() {
             Google Maps <ExternalLink className="w-4 h-4" />
           </a>
         ) : (
-          <Link
-            href="/centres"
-            className="rounded-xl bg-rose-50 text-rose-800 px-3 py-3 hover:bg-rose-100"
-          >
-            {t("browse")}
-          </Link>
+          !hero && (
+            <Link
+              href="/centres"
+              className="rounded-xl bg-rose-50 text-rose-800 px-3 py-3 hover:bg-rose-100"
+            >
+              {t("browse")}
+            </Link>
+          )
         )}
       </div>
     </div>

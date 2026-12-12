@@ -1,35 +1,28 @@
 import { useLanguage, useText } from "@/components/AccessBar";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowLeft,
-  Baby,
   BadgeInfo,
-  Brain,
-  Building2,
   ExternalLink,
   FileText,
-  Gavel,
-  Heart,
-  HelpCircle,
-  Hospital,
-  Laptop,
   MapPin,
   Phone,
-  Shield,
   Siren,
 } from "lucide-react";
+import { topics as needs, type NeedId } from "@/lib/help-topics";
 import NearestCentre from "@/components/NearestCentre";
+
+function ServiceIcon({index}: {index: number}) {
+  const Icon = needs[index].icon;
+  return <Icon className="shrink-0 text-rose-700" size={18}/>;
+}
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-type NeedId = "medical" | "police" | "legal" | "counselling" | "shelter" | "child" | "cyber" | "unsure";
+
 type Urgency = "urgent" | "soon" | "planning";
 
-interface NeedOption {
-  id: NeedId;
-  icon: typeof Hospital;
-}
 
 interface Recommendation {
   title: string;
@@ -38,41 +31,6 @@ interface Recommendation {
   checklist: string[];
   officialBasis: string[];
 }
-
-const needs: NeedOption[] = [
-  {
-    id: "medical",
-    icon: Hospital,
-  },
-  {
-    id: "police",
-    icon: Shield,
-  },
-  {
-    id: "legal",
-    icon: Gavel,
-  },
-  {
-    id: "counselling",
-    icon: Brain,
-  },
-  {
-    id: "shelter",
-    icon: Building2,
-  },
-  {
-    id: "child",
-    icon: Baby,
-  },
-  {
-    id: "cyber",
-    icon: Laptop,
-  },
-  {
-    id: "unsure",
-    icon: HelpCircle,
-  },
-];
 
 const officialLinks = [
   {
@@ -184,10 +142,11 @@ function actionClass(tone: Recommendation["actions"][number]["tone"]) {
   return "bg-white text-rose-700 hover:bg-rose-50 border-rose-200";
 }
 
-export default function HelpFinder() {
+export default function HelpFinder({ initialNeed, onConsume }: { initialNeed: NeedId; onConsume: () => void }) {
+  useEffect(onConsume, [onConsume]);
   const t = useText();
   const english = useLanguage() === "en";
-  const [selectedNeed, setSelectedNeed] = useState<NeedId>("unsure");
+  const [selectedNeed, setSelectedNeed] = useState<NeedId>(initialNeed);
   const [urgency, setUrgency] = useState<Urgency>("soon");
   const recommendationRef = useRef<HTMLDivElement>(null);
   const recommendation = useMemo(() => getRecommendation(selectedNeed, urgency), [selectedNeed, urgency]);
@@ -210,7 +169,7 @@ export default function HelpFinder() {
 
   const showRecommendation = () => {
     window.setTimeout(() => {
-      recommendationRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      recommendationRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
     }, 0);
   };
 
@@ -225,23 +184,8 @@ export default function HelpFinder() {
   };
 
   return (
-    <div className="min-h-screen bg-[hsl(350,100%,98%)]">
-      <nav className="sticky top-11 z-50 bg-white/95 backdrop-blur border-b border-rose-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
-          <Link href={`${BASE}/`} className="flex items-center gap-2 font-bold text-rose-700 text-lg">
-            <Heart className="w-5 h-5 text-rose-600 fill-rose-600" />
-            SakhiSahay
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href={`${BASE}/centres`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("find")}</Link>
-            <Link href={`${BASE}/centres?view=map`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("map")}</Link>
-            <a href="tel:181" className="flex items-center gap-1.5 bg-rose-600 text-white text-sm font-bold px-4 py-2 rounded-full hover:bg-rose-700 transition-colors shadow-sm">
-              <Phone className="w-3.5 h-3.5" />
-              181
-            </a>
-          </div>
-        </div>
-      </nav>
+    <div className="min-h-[calc(100dvh-var(--header))] bg-[#fdf8f6]">
+
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Link href={`${BASE}/`} className="inline-flex items-center gap-1.5 text-rose-600 hover:text-rose-800 text-sm mb-6 transition-colors">
@@ -252,8 +196,8 @@ export default function HelpFinder() {
         <section className="grid lg:grid-cols-[0.95fr_1.05fr] gap-6 lg:gap-8 items-start">
           <div>
             <div className="mb-6">
-              <h1 className="text-3xl sm:text-4xl font-bold text-rose-950 mb-3">{t("guide")}</h1>
-              <p className="text-rose-800 leading-relaxed max-w-2xl">
+              <h1 className="page-heading text-3xl sm:text-4xl font-bold text-rose-950 mb-3">{t("guide")}</h1>
+              <p className="text-stone-700 leading-relaxed max-w-2xl">
                 {t("guideInfo")}
               </p>
             </div>
@@ -263,7 +207,7 @@ export default function HelpFinder() {
                 <Siren className="w-4 h-4 text-rose-600" />
                 <h2 className="font-bold text-rose-950">{t("urgency")}</h2>
               </div>
-              <div className="grid sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {[
                   { id: "urgent", label: t("urgent") },
                   { id: "soon", label: t("soon") },
@@ -271,8 +215,9 @@ export default function HelpFinder() {
                 ].map((item) => (
                   <button
                     key={item.id}
+                    aria-pressed={urgency === item.id}
                     onClick={() => chooseUrgency(item.id as Urgency)}
-                    className={`rounded-xl border px-3 py-3 text-sm font-semibold transition-colors ${
+                    className={`rounded-xl border px-1 sm:px-3 py-3 text-xs sm:text-sm font-semibold [overflow-wrap:anywhere] transition-colors ${
                       urgency === item.id
                         ? "bg-rose-600 text-white border-rose-700"
                         : "bg-white text-rose-800 border-rose-200 hover:bg-rose-50"
@@ -293,147 +238,43 @@ export default function HelpFinder() {
               className="mb-5 flex items-start justify-between gap-4 rounded-2xl border border-rose-200 bg-white p-4 text-left shadow-sm transition hover:bg-rose-50 lg:hidden"
             >
               <span>
-                <span className="block text-xs font-semibold uppercase text-rose-500">{t("route")}</span>
+                <span className="block text-xs font-semibold uppercase text-rose-700">{t("route")}</span>
                 <span className="mt-1 block font-bold text-rose-950">{english ? recommendation.title : title}</span>
                 <span className="mt-1 block text-sm text-rose-700">{callLabel(primaryAction)}</span>
               </span>
-              <BadgeInfo className="mt-1 h-5 w-5 shrink-0 text-rose-500" />
+              <BadgeInfo className="mt-1 h-5 w-5 shrink-0 text-rose-700" />
             </a>
 
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               {needs.map((need) => (
                 <button
                   key={need.id}
+                  aria-pressed={selectedNeed === need.id}
                   onClick={() => chooseNeed(need.id)}
-                  className={`text-left rounded-2xl border p-4 transition-all ${
+                  className={`flex flex-col items-start text-left rounded-2xl border p-3 sm:p-4 [overflow-wrap:anywhere] transition-all ${
                     selectedNeed === need.id
-                      ? "bg-rose-600 text-white border-rose-700 shadow-md"
+                      ? "bg-rose-50 text-rose-950 border-rose-600 ring-1 ring-rose-600"
                       : "bg-white text-rose-950 border-rose-100 hover:border-rose-300 hover:shadow-sm"
                   }`}
                 >
-                  <need.icon className={`w-5 h-5 mb-3 ${selectedNeed === need.id ? "text-white" : "text-rose-500"}`} />
+                  <need.icon className={`w-5 h-5 mb-3 ${selectedNeed === need.id ? "text-rose-700" : "text-stone-600"}`} />
                   <div className="font-bold mb-1">{topics[need.id][0]}</div>
-                  <p className={`text-sm leading-relaxed ${selectedNeed === need.id ? "text-rose-50" : "text-rose-700"}`}>
+                  <p className={`text-sm leading-relaxed ${selectedNeed === need.id ? "text-rose-900" : "text-stone-600"}`}>
                     {topics[need.id][1]}
                   </p>
                 </button>
               ))}
             </div>
 
-            {/* About Sakhi OSC Section */}
-            <div className="mt-6 bg-gradient-to-br from-white to-[hsl(350,100%,99%)] rounded-2xl border border-rose-100 p-6 shadow-sm space-y-6">
-              <div>
-                <h2 className="text-xl font-bold text-rose-950 mb-3 flex items-center gap-2">
-                  <Heart className="w-5 h-5 text-rose-500 fill-rose-500/20" />
-                  About Sakhi One Stop Centres (OSC)
-                </h2>
-                <p className="text-sm text-rose-800 leading-relaxed">
-                  One Stop Centres (OSC), popularly known as <strong>Sakhi Centres</strong>, form the cornerstone of India's safety response. Launched in <strong>2015</strong> under the Ministry of Women and Child Development (MWCD), this centrally-sponsored scheme is <strong>100% funded by the Nirbhaya Fund</strong>. Subsumed under the <strong>Sambal sub-scheme of Mission Shakti</strong>, these centres offer 24/7 immediate support, protection, and essential care to women facing gender-based violence, abuse, or distress under a single roof.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="text-xs font-extrabold text-rose-500 uppercase tracking-wider mb-3">Core Integrated Services</h3>
-                <div className="grid sm:grid-cols-2 gap-4 text-xs">
-                  <div className="space-y-3.5">
-                    <div className="flex gap-2">
-                      <span className="text-rose-500 text-sm shrink-0">🏥</span>
-                      <div>
-                        <strong className="text-rose-900 block font-bold mb-0.5">Medical Assistance</strong>
-                        <span className="text-rose-700 leading-relaxed">First aid, medical examinations, and direct referral linkages with general hospitals.</span>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="text-rose-500 text-sm shrink-0">👮</span>
-                      <div>
-                        <strong className="text-rose-900 block font-bold mb-0.5">Police Facilitation</strong>
-                        <span className="text-rose-700 leading-relaxed">Assistance in filing complaints (FIR/DIR) and police coordination in a safe environment.</span>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="text-rose-500 text-sm shrink-0">⚖️</span>
-                      <div>
-                        <strong className="text-rose-900 block font-bold mb-0.5">Legal Aid & Counselling</strong>
-                        <span className="text-rose-700 leading-relaxed">Free consult with legal aid advocates, rights education, and court process linkage.</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="space-y-3.5">
-                    <div className="flex gap-2">
-                      <span className="text-rose-500 text-sm shrink-0">🧠</span>
-                      <div>
-                        <strong className="text-rose-900 block font-bold mb-0.5">Psycho-Social Support</strong>
-                        <span className="text-rose-700 leading-relaxed">Professional counselling to address trauma, stress, and provide emotional support.</span>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="text-rose-500 text-sm shrink-0">🏠</span>
-                      <div>
-                        <strong className="text-rose-900 block font-bold mb-0.5">Temporary Shelter</strong>
-                        <span className="text-rose-700 leading-relaxed">Immediate short-term refuge and basic care (food, clothing) for up to 5 days.</span>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="text-rose-500 text-sm shrink-0">👧</span>
-                      <div>
-                        <strong className="text-rose-900 block font-bold mb-0.5">Support for Minors</strong>
-                        <span className="text-rose-700 leading-relaxed">Coordinated care for girls under 18 in linkage with JJ Board and child welfare committees.</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-t border-rose-100 pt-5">
-                <h3 className="text-xs font-extrabold text-rose-500 uppercase tracking-wider mb-3">Key Features & Operations</h3>
-                <div className="grid sm:grid-cols-2 gap-4 text-xs">
-                  <div className="space-y-3">
-                    <div>
-                      <strong className="text-rose-950 font-bold block mb-1">Nirbhaya Fund Foundation</strong>
-                      <p className="text-rose-700 leading-relaxed">
-                        Funded entirely by the Nirbhaya Fund set up by the Government of India, ensuring dedicated, specialized centers equipped with medical, legal, and security staff in every district.
-                      </p>
-                    </div>
-                    <div>
-                      <strong className="text-rose-950 font-bold block mb-1">Integrated Single Window</strong>
-                      <p className="text-rose-700 leading-relaxed">
-                        Consolidates multiple safety agencies into one physical facility. This prevents secondary victimization by saving survivors from visiting multiple offices to get help.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="space-y-3">
-                    <div>
-                      <strong className="text-rose-950 font-bold block mb-1">Secure Video Conferencing</strong>
-                      <p className="text-rose-700 leading-relaxed">
-                        Equipped with secure online video recording. Survivors can record their statements for police and judicial magistrates directly from the OSC, avoiding intimidating courthouse visits.
-                      </p>
-                    </div>
-                    <div>
-                      <strong className="text-rose-950 font-bold block mb-1">Universal Helpline Linkage</strong>
-                      <p className="text-rose-700 leading-relaxed">
-                        Natively integrated with the Women Helpline (181) and Emergency Response Support System (112), allowing remote operators to instantly dispatch local OSC coordinators.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-t border-rose-100 pt-5">
-                <h3 className="text-xs font-extrabold text-rose-500 uppercase tracking-wider mb-3">Who Can Access OSCs?</h3>
-                <p className="text-xs text-rose-700 leading-relaxed">
-                  <strong>Universal Eligibility:</strong> Any woman or girl facing violence, abuse, harassment, trafficking, cybercrime, or acid attacks is eligible for OSC support. Access is granted regardless of age, education, caste, marital status, background, or geographic origin. Girls under 18 receive coordinated support via child protection services (such as Childline 1098 and Child Welfare Committees) as guided by POCSO and Juvenile Justice regulations.
-                </p>
-              </div>
-            </div>
           </div>
 
-          <aside className="lg:sticky lg:top-32 space-y-5">
+          <aside className="lg:sticky lg:top-[calc(var(--header)+1rem)] space-y-5">
             <div
               id="recommended-route"
               ref={recommendationRef}
-              className="scroll-mt-32 bg-white rounded-2xl border border-rose-100 shadow-lg overflow-hidden"
+              className="scroll-mt-4 bg-white rounded-2xl border border-rose-100 shadow-lg overflow-hidden"
             >
-              <div className="bg-gradient-to-br from-rose-600 to-red-500 text-white p-5 sm:p-6">
+              <div className="bg-[#692340] text-white p-5 sm:p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-rose-100 text-sm font-semibold mb-1">{t("route")}</p>
@@ -471,7 +312,7 @@ export default function HelpFinder() {
 
                 <div>
                   <h3 className="font-bold text-rose-950 mb-3 flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-rose-500" />
+                    <FileText className="w-4 h-4 text-rose-700" />
                     {t("prepare")}
                   </h3>
                   <ul className="space-y-2">
@@ -507,7 +348,7 @@ export default function HelpFinder() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-black text-rose-700">{helpline.number}</span>
-                      <Phone className="w-4 h-4 text-rose-400" />
+                      <Phone className="w-4 h-4 text-rose-700" />
                     </div>
                     <div className="text-sm font-semibold text-rose-900 mt-1">{helpline.label}</div>
                     <p className="text-xs text-rose-600 mt-1 leading-relaxed">{helpline.detail}</p>
@@ -531,13 +372,114 @@ export default function HelpFinder() {
                       <span className="block text-sm font-bold text-rose-800">{link.label}</span>
                       <span className="block text-xs text-rose-600 mt-0.5">{link.detail}</span>
                     </span>
-                    <ExternalLink className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                    <ExternalLink className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
                   </a>
                 ))}
               </div>
             </div>
           </aside>
         </section>
+        <details lang="en" className="mt-6 bg-white rounded-2xl border border-rose-100 p-6 space-y-6">
+          <summary className="font-bold text-rose-950 cursor-pointer">About Sakhi One Stop Centres (OSC)</summary>
+          <div>
+                <p className="text-sm text-stone-700 leading-relaxed">
+                  One Stop Centres (OSC), popularly known as <strong>Sakhi Centres</strong>, form the cornerstone of India's safety response. Launched in <strong>2015</strong> under the Ministry of Women and Child Development (MWCD), this centrally-sponsored scheme is <strong>100% funded by the Nirbhaya Fund</strong>. Subsumed under the <strong>Sambal sub-scheme of Mission Shakti</strong>, these centres offer 24/7 immediate support, protection, and essential care to women facing gender-based violence, abuse, or distress under a single roof.
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-extrabold text-rose-700 uppercase tracking-wider mb-3">Core Integrated Services</h3>
+                <div className="grid sm:grid-cols-2 gap-4 text-sm">
+                  <div className="space-y-3.5">
+                    <div className="flex gap-2">
+                      <ServiceIcon index={0} />
+                      <div>
+                        <strong className="text-rose-900 block font-bold mb-0.5">Medical Assistance</strong>
+                        <span className="text-rose-700 leading-relaxed">First aid, medical examinations, and direct referral linkages with general hospitals.</span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <ServiceIcon index={1} />
+                      <div>
+                        <strong className="text-rose-900 block font-bold mb-0.5">Police Facilitation</strong>
+                        <span className="text-rose-700 leading-relaxed">Assistance in filing complaints (FIR/DIR) and police coordination in a safe environment.</span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <ServiceIcon index={2} />
+                      <div>
+                        <strong className="text-rose-900 block font-bold mb-0.5">Legal Aid & Counselling</strong>
+                        <span className="text-rose-700 leading-relaxed">Free consult with legal aid advocates, rights education, and court process linkage.</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-3.5">
+                    <div className="flex gap-2">
+                      <ServiceIcon index={3} />
+                      <div>
+                        <strong className="text-rose-900 block font-bold mb-0.5">Psycho-Social Support</strong>
+                        <span className="text-rose-700 leading-relaxed">Professional counselling to address trauma, stress, and provide emotional support.</span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <ServiceIcon index={4} />
+                      <div>
+                        <strong className="text-rose-900 block font-bold mb-0.5">Temporary Shelter</strong>
+                        <span className="text-rose-700 leading-relaxed">Immediate short-term refuge and basic care (food, clothing) for up to 5 days.</span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <ServiceIcon index={5} />
+                      <div>
+                        <strong className="text-rose-900 block font-bold mb-0.5">Support for Minors</strong>
+                        <span className="text-rose-700 leading-relaxed">Coordinated care for girls under 18 in linkage with JJ Board and child welfare committees.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-rose-100 pt-5">
+                <h3 className="text-xs font-extrabold text-rose-700 uppercase tracking-wider mb-3">Key Features & Operations</h3>
+                <div className="grid sm:grid-cols-2 gap-4 text-sm">
+                  <div className="space-y-3">
+                    <div>
+                      <strong className="text-rose-950 font-bold block mb-1">Nirbhaya Fund Foundation</strong>
+                      <p className="text-rose-700 leading-relaxed">
+                        Funded entirely by the Nirbhaya Fund set up by the Government of India, ensuring dedicated, specialized centers equipped with medical, legal, and security staff in every district.
+                      </p>
+                    </div>
+                    <div>
+                      <strong className="text-rose-950 font-bold block mb-1">Integrated Single Window</strong>
+                      <p className="text-rose-700 leading-relaxed">
+                        Consolidates multiple safety agencies into one physical facility. This prevents secondary victimization by saving survivors from visiting multiple offices to get help.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <strong className="text-rose-950 font-bold block mb-1">Secure Video Conferencing</strong>
+                      <p className="text-rose-700 leading-relaxed">
+                        Equipped with secure online video recording. Survivors can record their statements for police and judicial magistrates directly from the OSC, avoiding intimidating courthouse visits.
+                      </p>
+                    </div>
+                    <div>
+                      <strong className="text-rose-950 font-bold block mb-1">Universal Helpline Linkage</strong>
+                      <p className="text-rose-700 leading-relaxed">
+                        Natively integrated with the Women Helpline (181) and Emergency Response Support System (112), allowing remote operators to instantly dispatch local OSC coordinators.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-rose-100 pt-5">
+                <h3 className="text-xs font-extrabold text-rose-700 uppercase tracking-wider mb-3">Who Can Access OSCs?</h3>
+                <p className="text-xs text-rose-700 leading-relaxed">
+                  <strong>Universal Eligibility:</strong> Any woman or girl facing violence, abuse, harassment, trafficking, cybercrime, or acid attacks is eligible for OSC support. Access is granted regardless of age, education, caste, marital status, background, or geographic origin. Girls under 18 receive coordinated support via child protection services (such as Childline 1098 and Child Welfare Committees) as guided by POCSO and Juvenile Justice regulations.
+                </p>
+              </div>
+        </details>
       </main>
     </div>
   );

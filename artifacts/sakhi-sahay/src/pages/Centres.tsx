@@ -1,7 +1,7 @@
 import { useText } from "@/components/AccessBar";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Link, useLocation } from "wouter";
-import { Search, MapPin, Phone, ArrowLeft, Heart, X, Loader2, Map as MapIcon, List, ChevronRight } from "lucide-react";
+import { Search, MapPin, User, ArrowLeft, X, Loader2, Map as MapIcon, List, ChevronRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { markerIcon } from "@/lib/marker";
 import L from "leaflet";
@@ -13,6 +13,7 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function Centres() {
   const t = useText();
+  const detailLabel = t("details");
   const [, navigate] = useLocation();
   const params = new URLSearchParams(
     typeof window !== "undefined" ? window.location.search : ""
@@ -189,7 +190,7 @@ export default function Centres() {
             <div style="font-weight:700;color:#9a3412;margin-bottom:2px">${osc.district}</div>
             <div style="font-size:11px;color:#78350f;margin-bottom:3px">${osc.state}</div>
             ${osc.name ? `<div style="font-size:11px;color:#92400e;margin-bottom:4px">👤 ${osc.name}</div>` : ""}
-            <a href="${BASE}/centres/${osc.id}" style="font-size:11px;color:#ea580c;font-weight:600;text-decoration:none">View Details →</a>
+            <a href="${BASE}/centres/${osc.id}" style="font-size:11px;color:#ea580c;font-weight:600;text-decoration:none">${detailLabel} →</a>
           </div>`,
           { maxWidth: 220 }
         )
@@ -199,7 +200,7 @@ export default function Centres() {
       markersRef.current.set(osc.id, marker);
     }
 
-  }, [filteredMapOscs, activeTab, offline]);
+  }, [filteredMapOscs, activeTab, offline, detailLabel]);
 
   // Fit again once the mobile map has a visible size.
   useEffect(() => {
@@ -221,34 +222,19 @@ export default function Centres() {
   };
 
   return (
-    <div className="bg-[hsl(350,100%,98%)] flex flex-col h-[calc(100dvh-2.75rem)] overflow-hidden">
-      {/* Navbar */}
-      <nav className="sticky top-11 z-[1000] bg-white/95 backdrop-blur border-b border-rose-100 shadow-sm shrink-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
-          <Link href={`${BASE}/`} className="flex items-center gap-2 font-bold text-rose-700 text-lg">
-            <Heart className="w-5 h-5 text-rose-600 fill-rose-600" />
-            SakhiSahay
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href={`${BASE}/help-finder`} className="text-sm font-medium text-rose-800 hover:text-rose-600 transition-colors hidden sm:block">{t("help")}</Link>
-            <a href="tel:181" className="flex items-center gap-1.5 bg-rose-600 text-white text-sm font-bold px-4 py-2 rounded-full hover:bg-rose-700 transition-colors shadow-sm">
-              <Phone className="w-3.5 h-3.5" />
-              181
-            </a>
-          </div>
-        </div>
-      </nav>
+    <div className="directory bg-[#fdf8f6] flex flex-col h-[calc(100dvh-var(--header))] overflow-hidden">
+
 
       {/* Explorer Subheader */}
-      <div className="border-b border-rose-100 bg-white px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm shrink-0 z-10">
+      <div className="border-b border-rose-100 bg-white px-4 sm:px-6 lg:px-8 py-2 sm:py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 shadow-sm shrink-0 z-10">
         <div className="flex items-center justify-between w-full sm:w-auto">
           <div className="flex items-center gap-3">
-            <Link href={`${BASE}/`} className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-rose-100 text-rose-600 hover:bg-rose-50 transition-all shrink-0">
+            <Link href={`${BASE}/`} aria-label={t("goBack")} className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-rose-100 text-rose-600 hover:bg-rose-50 transition-all shrink-0">
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <div>
-              <h1 className="text-base sm:text-lg font-bold text-rose-900 leading-none">{t("directory")}</h1>
-              <p className="text-rose-500 text-xs mt-1 font-medium">
+              <h1 className="page-heading text-lg sm:text-2xl font-bold text-rose-950 leading-tight">{t("directory")}</h1>
+              <p className="text-rose-700 text-xs mt-1 font-medium">
                 {activeTab === "states"
                   ? `${statesData?.states.length || 0} · ${t("byState")}`
                   : `${listData?.total ?? 0} ${t("listed")} · ${filteredMapOscs.length} ${t("mapped")}`
@@ -256,13 +242,22 @@ export default function Centres() {
               </p>
             </div>
           </div>
+          {!offline && activeTab === "explorer" && (
+            <button
+              onClick={() => { setSelectedOsc(null); setMobileView(v => v === "list" ? "map" : "list"); }}
+              className="lg:hidden ml-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-3 py-2.5 rounded-xl flex items-center gap-2"
+            >
+              {mobileView === "list" ? <MapIcon size={17} className="shrink-0" /> : <List size={17} className="shrink-0" />}
+              {mobileView === "list" ? t("showMap") : t("showList")}
+            </button>
+          )}
         </div>
 
         {/* Tab Toggle */}
         <div className="bg-rose-50 p-0.5 rounded-xl flex items-center border border-rose-100/50 w-full sm:w-auto justify-center">
           <button
-            onClick={() => { setActiveTab("explorer"); setSelectedOsc(null); }}
-            className={`flex-1 sm:flex-initial text-center px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            aria-pressed={activeTab === "explorer"} onClick={() => { setActiveTab("explorer"); setSelectedOsc(null); }}
+            className={`flex-1 sm:flex-initial text-center px-4 py-2 rounded-lg text-sm font-bold transition-all ${
               activeTab === "explorer"
                 ? "bg-white text-rose-700 shadow-sm"
                 : "text-rose-600 hover:text-rose-800"
@@ -271,8 +266,8 @@ export default function Centres() {
             {t("explore")}
           </button>
           <button
-            onClick={() => setActiveTab("states")}
-            className={`flex-1 sm:flex-initial text-center px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            aria-pressed={activeTab === "states"} onClick={() => setActiveTab("states")}
+            className={`flex-1 sm:flex-initial text-center px-4 py-2 rounded-lg text-sm font-bold transition-all ${
               activeTab === "states"
                 ? "bg-white text-rose-700 shadow-sm"
                 : "text-rose-600 hover:text-rose-800"
@@ -287,7 +282,7 @@ export default function Centres() {
       <div className="flex-1 overflow-hidden relative">
         {activeTab === "states" ? (
           /* ==================== BY STATE VIEW ==================== */
-          <div className="w-full h-full overflow-y-auto bg-[hsl(350,100%,98%)] py-6 px-4 sm:px-6 lg:px-8">
+          <div className="w-full h-full overflow-y-auto bg-[#fdf8f6] py-6 px-4 sm:px-6 lg:px-8">
             <div className="max-w-7xl mx-auto">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-12">
                 {statesData?.states.map((s) => (
@@ -298,8 +293,8 @@ export default function Centres() {
                   >
                     <div>
                       <div className="font-semibold text-rose-900 group-hover:text-rose-700 transition-colors">{s.state}</div>
-                      <div className="flex items-center gap-1 mt-1 text-xs text-rose-500 font-medium">
-                        <MapPin className="w-3.5 h-3.5 text-rose-400" />
+                      <div className="flex items-center gap-1 mt-1 text-xs text-rose-700 font-medium">
+                        <MapPin className="w-3.5 h-3.5 text-rose-700" />
                         {s.count} {s.count === 1 && t("centres") === "centres" ? "centre" : t("centres")}
                       </div>
                     </div>
@@ -322,14 +317,14 @@ export default function Centres() {
               <div className="p-4 border-b border-rose-100 space-y-3 bg-white shrink-0">
                 {/* Text Search input */}
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-700" />
                   <input
                     type="search"
                     aria-label={t("search")}
                     placeholder={t("placeholder")}
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-rose-200 rounded-xl text-sm focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100 bg-[hsl(350,100%,99%)] transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 border border-rose-200 rounded-xl text-base focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100 bg-[hsl(350,100%,99%)] transition-all"
                   />
                 </div>
 
@@ -339,7 +334,7 @@ export default function Centres() {
                     aria-label={t("state")}
                     value={state}
                     onChange={e => { setState(e.target.value); setDistrict(""); setSelectedOsc(null); }}
-                    className={`border border-rose-200 rounded-xl px-2.5 py-2 text-xs text-rose-900 focus:outline-none focus:border-rose-500 bg-[hsl(350,100%,99%)] cursor-pointer ${
+                    className={`border border-rose-200 rounded-xl px-2.5 py-2 text-sm text-rose-950 focus:outline-none focus:border-rose-500 bg-[hsl(350,100%,99%)] cursor-pointer ${
                       state ? "col-span-1" : "col-span-2"
                     }`}
                   >
@@ -354,7 +349,7 @@ export default function Centres() {
                       aria-label={t("district")}
                       value={district}
                       onChange={e => { setDistrict(e.target.value); setSelectedOsc(null); }}
-                      className="col-span-1 border border-rose-200 rounded-xl px-2.5 py-2 text-xs text-rose-900 focus:outline-none focus:border-rose-500 bg-[hsl(350,100%,99%)] cursor-pointer"
+                      className="col-span-1 border border-rose-200 rounded-xl px-2.5 py-2 text-sm text-rose-950 focus:outline-none focus:border-rose-500 bg-[hsl(350,100%,99%)] cursor-pointer"
                     >
                       <option value="">{t("districts")}</option>
                       {districtsData?.districts.map((d) => (
@@ -376,13 +371,13 @@ export default function Centres() {
               </div>
 
               {/* Scrollable list of cards */}
-              <div ref={listScrollRef} className="flex-1 overflow-y-auto p-4 pb-28 lg:pb-4 bg-[hsl(350,100%,99%)] space-y-3">
+              <div ref={listScrollRef} className="flex-1 overflow-y-auto p-4 pb-8 lg:pb-4 bg-[hsl(350,100%,99%)] space-y-3">
                 {isLoadingList ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <div key={i} className="bg-white rounded-2xl p-4 border border-rose-100 animate-pulse h-28" />
                   ))
                 ) : listData?.data.length === 0 ? (
-                  <div className="text-center py-14 text-rose-400">
+                  <div className="text-center py-14 text-rose-700">
                     <Search className="w-10 h-10 mx-auto mb-3 opacity-40" />
                     <p className="font-semibold text-sm">{t("noMatch")}</p>
                     <p className="text-xs mt-1">{t("retry")}</p>
@@ -397,27 +392,27 @@ export default function Centres() {
                           className="w-full text-left bg-white rounded-2xl p-4 border border-rose-100 shadow-sm hover:shadow-md hover:border-rose-300 transition-all group block relative"
                         >
                           <div className="flex items-start justify-between gap-2 mb-1.5">
-                            <span className="inline-block text-[10px] font-bold bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full">
+                            <span className="inline-block text-xs font-bold bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full">
                               {osc.state}
                             </span>
-                            <span className="text-[10px] text-rose-300 font-mono">#{osc.id}</span>
+                            <span className="text-xs text-stone-500 font-mono">#{osc.id}</span>
                           </div>
 
-                          <h3 className="font-bold text-rose-950 text-sm leading-tight mb-2 group-hover:text-rose-600 transition-colors flex items-center justify-between">
+                          <h3 className="font-bold text-rose-950 text-base leading-tight mb-2 group-hover:text-rose-600 transition-colors flex items-center justify-between">
                             <span>{osc.district}</span>
-                            <ChevronRight className="w-4 h-4 text-rose-300 group-hover:text-rose-600 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                            <ChevronRight className="w-4 h-4 text-rose-600 group-hover:text-rose-600 shrink-0 transition-transform group-hover:translate-x-0.5" />
                           </h3>
 
                           {osc.name && (
-                            <p className="text-xs text-rose-700 mb-1.5 flex items-center gap-1.5">
-                              <span className="text-xs leading-none">👤</span>
+                            <p className="text-sm text-stone-700 mb-1.5 flex items-center gap-1.5">
+                              <User size={14} />
                               <span className="truncate">{osc.name}</span>
                             </p>
                           )}
 
                           {osc.address && (
-                            <p className="text-[11px] text-rose-500 line-clamp-2 flex items-start gap-1.5">
-                              <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-rose-300" />
+                            <p className="text-sm text-stone-600 line-clamp-2 flex items-start gap-1.5">
+                              <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-rose-600" />
                               <span className="leading-snug">{osc.address}</span>
                             </p>
                           )}
@@ -474,7 +469,7 @@ export default function Centres() {
               {isLoadingMap && (
                 <div className="absolute inset-0 z-[1000] bg-rose-50/60 flex items-center justify-center pointer-events-none">
                   <div className="flex items-center gap-2 text-rose-600 bg-white/95 rounded-xl px-4 py-2.5 shadow border border-rose-100">
-                    <Loader2 className="w-4 h-4 animate-spin text-rose-500" />
+                    <Loader2 className="w-4 h-4 animate-spin text-rose-700" />
                     <span className="text-xs font-bold">Filtering Map Pins…</span>
                   </div>
                 </div>
@@ -486,8 +481,8 @@ export default function Centres() {
 
               {/* Floating detail popup on map for active OSC (Split screen styled) */}
               {selectedOsc && (
-                <div className="absolute bottom-20 left-4 right-4 lg:bottom-auto lg:left-auto lg:w-80 bg-white rounded-2xl lg:rounded-none shadow-2xl lg:shadow-none border border-rose-100 lg:border-l lg:border-t-0 overflow-hidden lg:overflow-y-auto shrink-0 z-[1000] flex flex-col max-h-[42%] lg:max-h-none lg:h-full lg:absolute lg:top-0 lg:right-0">
-                  <div className="p-4 bg-gradient-to-br from-rose-600 via-rose-500 to-red-500 text-white flex items-center justify-between shrink-0">
+                <div className="absolute bottom-4 left-4 right-4 lg:bottom-auto lg:left-auto lg:w-80 bg-white rounded-2xl lg:rounded-none shadow-2xl lg:shadow-none border border-rose-100 lg:border-l lg:border-t-0 overflow-hidden lg:overflow-y-auto shrink-0 z-[1000] flex flex-col max-h-[52%] lg:max-h-none lg:h-full lg:absolute lg:top-0 lg:right-0">
+                  <div className="p-4 bg-[#692340] text-white flex items-center justify-between shrink-0">
                     <div className="min-w-0">
                       <span className="text-[9px] font-extrabold bg-white/25 px-2 py-0.5 rounded-full uppercase">{selectedOsc.state}</span>
                       <h2 className="text-base font-black mt-1 leading-tight truncate">{selectedOsc.district}</h2>
@@ -503,19 +498,19 @@ export default function Centres() {
                   <div className="p-4 space-y-3.5 overflow-y-auto flex-1 text-rose-950">
                     {selectedOsc.name && (
                       <div>
-                        <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wide">{t("admin")}</div>
+                        <div className="text-xs font-bold text-rose-700 uppercase tracking-wide">{t("admin")}</div>
                         <div className="text-sm font-semibold">{selectedOsc.name}</div>
                       </div>
                     )}
                     {selectedOsc.address && (
                       <div>
-                        <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wide">{t("address")}</div>
+                        <div className="text-xs font-bold text-rose-700 uppercase tracking-wide">{t("address")}</div>
                         <div className="text-xs text-rose-700 leading-relaxed font-medium">{selectedOsc.address}</div>
                       </div>
                     )}
                     {selectedOsc.email && (
                       <div>
-                        <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wide">{t("email")}</div>
+                        <div className="text-xs font-bold text-rose-700 uppercase tracking-wide">{t("email")}</div>
                         <a href={`mailto:${selectedOsc.email.toLowerCase()}`} className="text-xs text-rose-600 hover:text-rose-800 break-all font-medium">{selectedOsc.email.toLowerCase()}</a>
                       </div>
                     )}
@@ -540,15 +535,6 @@ export default function Centres() {
               )}
             </div>
 
-            {/* Mobile layout toggle float button */}
-              <button
-                onClick={() => { setSelectedOsc(null); setMobileView(v => v === "list" ? "map" : "list"); }}
-                hidden={offline}
-                className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[2000] bg-rose-600 hover:bg-rose-700 text-white font-bold px-6 py-3 rounded-full shadow-2xl flex items-center gap-2 transition-all border border-rose-500"
-              >
-                {mobileView === "list" ? <MapIcon className="w-4 h-4" /> : <List className="w-4 h-4" />}
-                {mobileView === "list" ? t("showMap") : t("showList")}
-              </button>
           </div>
         )}
       </div>

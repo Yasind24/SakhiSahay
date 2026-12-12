@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { LogOut } from "lucide-react";
+import { Globe2, LogOut } from "lucide-react";
 
 import {
   isLanguage,
@@ -49,11 +49,12 @@ function Bar({ change }: { change: (lang: Language) => void }) {
     };
   }, []);
   return (
-    <div className="sticky top-0 z-[3000] bg-rose-950 text-white">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 h-11 flex items-center gap-1 sm:gap-2 text-xs">
+    <div className="sticky top-0 z-[3000] bg-[#40172d] text-white">
+      <div className="site-width h-11 flex items-center gap-1 sm:gap-2 text-xs">
+        <Globe2 size={15} className="hidden sm:block" />
         <select
           aria-label="Language / भाषा"
-          className="bg-rose-950 font-semibold h-full"
+          className="bg-[#40172d] font-semibold h-full cursor-pointer sm:text-sm"
           value={language}
           onChange={(e) => change(e.target.value as Language)}
         >

@@ -1,3 +1,4 @@
+import { useText } from "./AccessBar";
 import { useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getMapOscs, type MapResponse } from "@/lib/local-api";
@@ -8,6 +9,7 @@ import "leaflet/dist/leaflet.css";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function PreviewMap() {
+  const detailLabel = useText()("details");
   const { data: mapData } = useQuery<MapResponse>({
     queryKey: ["oscs-map", "nearest-home"],
     queryFn: () => getMapOscs(),
@@ -57,11 +59,11 @@ export default function PreviewMap() {
           `<div style="font-family:sans-serif;min-width:145px;line-height:1.4">
             <div style="font-weight:700;color:#9a3412;margin-bottom:2px">${osc.district}</div>
             <div style="font-size:11px;color:#78350f;margin-bottom:4px">${osc.state}</div>
-            <a href="${BASE}/centres/${osc.id}" style="font-size:11px;color:#ea580c;font-weight:600;text-decoration:none">View Details →</a>
+            <a href="${BASE}/centres/${osc.id}" style="font-size:11px;color:#ea580c;font-weight:600;text-decoration:none">${detailLabel} →</a>
           </div>`,
         );
     }
-  }, [mapData]);
+  }, [mapData, detailLabel]);
 
   return <div ref={mapRef} className="w-full h-80 sm:h-96 z-10" />;
 }
