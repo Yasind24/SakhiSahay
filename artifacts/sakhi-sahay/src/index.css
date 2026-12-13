@@ -393,10 +393,10 @@ footer .action-text { color:white; }
   .nav-links.expanded { max-height:calc(100dvh - var(--header)); overflow-y:auto; }
 }
 
-.centre-cluster, .centre-pin { color: #8d2951; }
+.centre-pin { color: var(--berry); }
 .centre-pin svg { filter: drop-shadow(0 2px 3px #46112955); }
 .centre-pin.is-selected svg, .centre-pin:hover svg {
-  color: #df234c;
+  color: var(--plum);
   transform-origin: bottom;
   transform: scale(1.24);
 }
@@ -404,14 +404,14 @@ footer .action-text { color:white; }
   display: grid;
   place-items: center;
   height: 100%;
-  background: #702341;
+  background: var(--berry);
   color: white;
   border: 2px solid white;
   border-radius: 50%;
-  box-shadow: 0 0 0 5px #ad346438, 0 2px 6px #42142850;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--berry) 22%, transparent), 0 2px 6px #42142850;
   font: 700 14px/1 system-ui, sans-serif;
 }
-.centre-cluster:hover span { background: #ae305c; }
+.centre-cluster:hover span { background: var(--plum); }
 .map-action {
   display: inline-flex;
   align-items: center;
