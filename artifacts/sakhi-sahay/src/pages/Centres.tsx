@@ -1,19 +1,19 @@
 import { useText } from "@/components/AccessBar";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Link, useLocation } from "wouter";
-import { Search, MapPin, User, ArrowLeft, X, Loader2, Map as MapIcon, List, ChevronRight } from "lucide-react";
+import { Search, MapPin, User, ArrowLeft, X, ChevronUp, Map as MapIcon, List, ChevronRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { markerIcon } from "@/lib/marker";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import CentreMap from "@/components/CentreMap";
+import type L from "leaflet";
+
 import { getDistricts, getOscs, getStates, getMapOscs, matchesSearch, type OscWithCoords, type OscsResponse, type StatesResponse, type MapResponse } from "@/lib/local-api";
-import { googleMapsDirectionsUrl } from "@/lib/geo";
+import { distanceInKm, type Coordinates, googleMapsDirectionsUrl } from "@/lib/geo";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function Centres() {
   const t = useText();
-  const detailLabel = t("details");
+
   const [, navigate] = useLocation();
   const params = new URLSearchParams(
     typeof window !== "undefined" ? window.location.search : ""
@@ -52,9 +52,20 @@ export default function Centres() {
 
   const [selectedOsc, setSelectedOsc] = useState<OscWithCoords | null>(null);
 
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstance = useRef<L.Map | null>(null);
-  const markersRef = useRef(new Map<number, L.Marker>());
+  const [area, setArea] = useState<L.LatLngBounds | null>(null);
+  const [origin, setOrigin] = useState<Coordinates | null>(null);
+  const [full, setFull] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const touchY = useRef(0);
+  useEffect(() => { setExpanded(false); }, [selectedOsc]);
+  useEffect(() => { setPage(1); }, [area]);
+  useEffect(() => {
+    if (offline) {
+      setFull(false);
+      setArea(null);
+      setSelectedOsc(null);
+    }
+  }, [offline]);
   const listScrollRef = useRef<HTMLDivElement>(null);
 
   // Debounce search query
@@ -66,6 +77,7 @@ export default function Centres() {
   // Reset page when filters change
   useEffect(() => {
     setPage(1);
+    setArea(null);
     setSelectedOsc(null);
   }, [debouncedSearch, state, district]);
 
@@ -74,7 +86,7 @@ export default function Centres() {
     if (listScrollRef.current) {
       listScrollRef.current.scrollTop = 0;
     }
-  }, [page, debouncedSearch, state, district]);
+  }, [page, debouncedSearch, state, district, area]);
 
   const queryParams = new URLSearchParams();
   if (debouncedSearch) queryParams.set("q", debouncedSearch);
@@ -84,7 +96,7 @@ export default function Centres() {
   queryParams.set("limit", "15");
 
   // Fetch paginated centers
-  const { data: listData, isLoading: isLoadingList } = useQuery<OscsResponse>({
+  const { data: directoryData, isLoading: isLoadingList } = useQuery<OscsResponse>({
     queryKey: ["oscs", queryParams.toString()],
     queryFn: () => getOscs({ q: debouncedSearch, state, district, page, limit: 15 }),
   });
@@ -118,10 +130,21 @@ export default function Centres() {
     if (debouncedSearch) {
       items = items.filter(osc => matchesSearch(osc, debouncedSearch));
     }
-    return items;
-  }, [mapData, district, debouncedSearch]);
+    return area ? items.filter(o => area.contains([o.lat, o.lon])) : items;
+  }, [mapData, district, debouncedSearch, area]);
+
+  const listData = area ? {
+    data: filteredMapOscs.slice((page - 1) * 15, page * 15),
+    total: filteredMapOscs.length,
+    totalPages: Math.ceil(filteredMapOscs.length / 15),
+  } : directoryData;
+  function distance(osc: OscWithCoords) {
+    if (!origin || osc.lat === null || osc.lon === null) return null;
+    return <span className="text-xs font-semibold text-rose-800">{t("distance")} · {distanceInKm(origin, {lat:osc.lat,lon:osc.lon}).toFixed(1)} km</span>;
+  }
 
   const clearFilters = useCallback(() => {
+    setArea(null);
     setSearch("");
     setState("");
     setDistrict("");
@@ -136,97 +159,14 @@ export default function Centres() {
     setActiveTab("explorer");
   };
 
-  const hasFilters = search || state || district;
-
-  // Initialize Map
-  useEffect(() => {
-    if (offline || activeTab !== "explorer" || !mapRef.current) return;
-
-    if (!mapInstance.current) {
-      mapInstance.current = L.map(mapRef.current, {
-        center: [22.5, 82.0],
-        zoom: 5,
-        zoomControl: true,
-      });
-
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        maxZoom: 18,
-      }).addTo(mapInstance.current);
-    }
-
-    return () => {
-      if (mapInstance.current) {
-        mapInstance.current.remove();
-        mapInstance.current = null;
-      }
-    };
-  }, [activeTab, offline]);
-
-  // Adjust size when tab or mobile toggle switches
-  useEffect(() => {
-    const map = mapInstance.current;
-    if (!map) return;
-    map.invalidateSize();
-    if (!selectedOsc) map.closePopup();
-  }, [mobileView, activeTab, selectedOsc]);
-
-  // Add map markers and handle fits
-  useEffect(() => {
-    const map = mapInstance.current;
-    if (!map || activeTab !== "explorer") return;
-
-    // Clear existing markers
-    markersRef.current.forEach(m => map.removeLayer(m));
-    markersRef.current.clear();
-
-    if (!filteredMapOscs.length) return;
-
-    for (const osc of filteredMapOscs) {
-      const marker = L.marker([osc.lat, osc.lon], { icon: markerIcon })
-        .addTo(map)
-        .bindPopup(
-          `<div style="font-family:sans-serif;min-width:150px;line-height:1.4">
-            <div style="font-weight:700;color:#9a3412;margin-bottom:2px">${osc.district}</div>
-            <div style="font-size:11px;color:#78350f;margin-bottom:3px">${osc.state}</div>
-            ${osc.name ? `<div style="font-size:11px;color:#92400e;margin-bottom:4px">👤 ${osc.name}</div>` : ""}
-            <a href="${BASE}/centres/${osc.id}" style="font-size:11px;color:#ea580c;font-weight:600;text-decoration:none">${detailLabel} →</a>
-          </div>`,
-          { maxWidth: 220 }
-        )
-        .on("click", () => {
-          setSelectedOsc(osc);
-        });
-      markersRef.current.set(osc.id, marker);
-    }
-
-  }, [filteredMapOscs, activeTab, offline, detailLabel]);
-
-  // Fit again once the mobile map has a visible size.
-  useEffect(() => {
-    const map = mapInstance.current;
-    if (map && !selectedOsc && filteredMapOscs.length > 0) {
-      const bounds = L.latLngBounds(filteredMapOscs.map(o => [o.lat, o.lon] as L.LatLngTuple));
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
-    }
-  }, [filteredMapOscs, activeTab, mobileView, selectedOsc, offline]);
-
-  const handleCardClick = (osc: OscWithCoords) => {
-    setSelectedOsc(osc);
-    setMobileView("map");
-    const map = mapInstance.current;
-    if (map && osc.lat && osc.lon) {
-      map.setView([osc.lat, osc.lon], 13);
-      markersRef.current.get(osc.id)?.openPopup();
-    }
-  };
+  const hasFilters = search || state || district || !!area;
 
   return (
     <div className="directory bg-[#fdf8f6] flex flex-col h-[calc(100dvh-var(--header))] overflow-hidden">
 
 
       {/* Explorer Subheader */}
-      <div className="border-b border-rose-100 bg-white px-4 sm:px-6 lg:px-8 py-2 sm:py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 shadow-sm shrink-0 z-10">
+      {!full && <div className="border-b border-rose-100 bg-white px-4 sm:px-6 lg:px-8 py-2 sm:py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 shadow-sm shrink-0 z-10">
         <div className="flex items-center justify-between w-full sm:w-auto">
           <div className="flex items-center gap-3">
             <Link href={`${BASE}/`} aria-label={t("goBack")} className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-rose-100 text-rose-600 hover:bg-rose-50 transition-all shrink-0">
@@ -266,7 +206,7 @@ export default function Centres() {
             {t("explore")}
           </button>
           <button
-            aria-pressed={activeTab === "states"} onClick={() => setActiveTab("states")}
+            aria-pressed={activeTab === "states"} onClick={() => {setArea(null); setSelectedOsc(null); setActiveTab("states");}}
             className={`flex-1 sm:flex-initial text-center px-4 py-2 rounded-lg text-sm font-bold transition-all ${
               activeTab === "states"
                 ? "bg-white text-rose-700 shadow-sm"
@@ -276,7 +216,7 @@ export default function Centres() {
             {t("byState")}
           </button>
         </div>
-      </div>
+      </div>}
 
       {/* Content Container */}
       <div className="flex-1 overflow-hidden relative">
@@ -308,13 +248,9 @@ export default function Centres() {
           </div>
         ) : (
           /* ==================== SPLIT EXPLORER VIEW ==================== */
-          <div className="flex w-full h-full relative">
-            {/* Left side: Directory filters & list cards */}
-            <div className={`w-full lg:w-[45%] xl:w-[40%] flex flex-col h-full bg-white border-r border-rose-100 shrink-0 ${
-              mobileView === "map" ? "hidden lg:flex" : "flex"
-            }`}>
+          <div className={full ? "flex flex-col h-full" : "flex flex-col lg:grid lg:grid-cols-[45%_55%] xl:grid-cols-[40%_60%] lg:grid-rows-[auto_1fr] h-full"}>
               {/* Internal Filters Block */}
-              <div className="p-4 border-b border-rose-100 space-y-3 bg-white shrink-0">
+              {!full && <div className="p-2 lg:p-4 border-b border-rose-100 space-y-2 bg-white shrink-0">
                 {/* Text Search input */}
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-700" />
@@ -368,8 +304,8 @@ export default function Centres() {
                     </button>
                   )}
                 </div>
-              </div>
-
+              </div>}
+            <div className={full ? "hidden" : "min-h-0 flex-1 flex-col lg:col-start-1 lg:row-start-2 " + (mobileView === "map" ? "hidden lg:flex" : "flex")}>
               {/* Scrollable list of cards */}
               <div ref={listScrollRef} className="flex-1 overflow-y-auto p-4 pb-8 lg:pb-4 bg-[hsl(350,100%,99%)] space-y-3">
                 {isLoadingList ? (
@@ -388,13 +324,21 @@ export default function Centres() {
                       {listData?.data.map((osc) => (
                         <button
                           key={osc.id}
-                          onClick={() => offline || osc.lat === null || osc.lon === null ? navigate(`/centres/${osc.id}`) : handleCardClick(osc)}
+                          onClick={() => {
+                            if (offline || osc.lat === null || osc.lon === null) {
+                              navigate(`/centres/${osc.id}`);
+                              return;
+                            }
+                            setSelectedOsc(osc);
+                            setMobileView("map");
+                          }}
                           className="w-full text-left bg-white rounded-2xl p-4 border border-rose-100 shadow-sm hover:shadow-md hover:border-rose-300 transition-all group block relative"
                         >
                           <div className="flex items-start justify-between gap-2 mb-1.5">
                             <span className="inline-block text-xs font-bold bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full">
                               {osc.state}
                             </span>
+                            {distance(osc)}
                             <span className="text-xs text-stone-500 font-mono">#{osc.id}</span>
                           </div>
 
@@ -462,79 +406,39 @@ export default function Centres() {
               </div>
             </div>
 
-            {/* Right side: Leaflet Map */}
-            <div className={`w-full lg:w-[55%] xl:w-[60%] h-full relative ${
-              mobileView === "list" ? "hidden lg:block" : "block"
-            }`}>
-              {isLoadingMap && (
-                <div className="absolute inset-0 z-[1000] bg-rose-50/60 flex items-center justify-center pointer-events-none">
-                  <div className="flex items-center gap-2 text-rose-600 bg-white/95 rounded-xl px-4 py-2.5 shadow border border-rose-100">
-                    <Loader2 className="w-4 h-4 animate-spin text-rose-700" />
-                    <span className="text-xs font-bold">Filtering Map Pins…</span>
-                  </div>
-                </div>
-              )}
-              {offline && <div className="p-6 text-rose-900">
-                {t("offlineMap")}
-              </div>}
-              <div ref={mapRef} className="w-full h-full z-10" />
-
-              {/* Floating detail popup on map for active OSC (Split screen styled) */}
-              {selectedOsc && (
-                <div className="absolute bottom-4 left-4 right-4 lg:bottom-auto lg:left-auto lg:w-80 bg-white rounded-2xl lg:rounded-none shadow-2xl lg:shadow-none border border-rose-100 lg:border-l lg:border-t-0 overflow-hidden lg:overflow-y-auto shrink-0 z-[1000] flex flex-col max-h-[52%] lg:max-h-none lg:h-full lg:absolute lg:top-0 lg:right-0">
-                  <div className="p-4 bg-[#692340] text-white flex items-center justify-between shrink-0">
-                    <div className="min-w-0">
-                      <span className="text-[9px] font-extrabold bg-white/25 px-2 py-0.5 rounded-full uppercase">{selectedOsc.state}</span>
-                      <h2 className="text-base font-black mt-1 leading-tight truncate">{selectedOsc.district}</h2>
-                    </div>
-                    <button
-                      aria-label={t("closeDetails")}
-                      onClick={() => setSelectedOsc(null)}
-                      className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/35 flex items-center justify-center font-bold text-white transition-all text-xs shrink-0"
-                    >
-                      ✕
+            <div className={"min-h-0 flex-1 flex-col lg:col-start-2 lg:row-span-2 lg:row-start-1 " + (full || mobileView === "map" ? "flex" : "hidden lg:flex")}>
+              {offline ? <p className="p-6 text-rose-900">{t("offlineMap")}</p> :
+                <CentreMap items={filteredMapOscs} selected={selectedOsc} select={setSelectedOsc}
+                  area={area} setArea={setArea} setOrigin={setOrigin} full={full}
+                  toggleFull={() => setFull(v => !v)} loading={isLoadingMap}/>}
+              {selectedOsc && !offline && (
+                <section aria-live="polite" className="bg-white border-t border-rose-100 p-3 lg:p-4 space-y-2 overflow-auto max-h-[60%] shrink-0 text-rose-950">
+                  <div className="flex gap-2 items-center touch-pan-x"
+                    onTouchStart={e => {touchY.current = e.touches[0].clientY;}}
+                    onTouchEnd={e => {
+                      const dy = e.changedTouches[0].clientY - touchY.current;
+                      if (dy < -32) setExpanded(true);
+                      if (dy > 32) expanded ? setExpanded(false) : setSelectedOsc(null);
+                    }}>
+                    <button className="flex flex-1 items-center gap-3 text-left min-w-0" aria-expanded={expanded} aria-label={t(expanded ? "collapseCard" : "expandCard")} onClick={()=>setExpanded(v=>!v)}>
+                      <ChevronUp className={expanded ? "rotate-180" : ""}/>
+                      <span className="min-w-0"><strong className="block">{selectedOsc.district} · {selectedOsc.state}</strong>{distance(selectedOsc)}</span>
                     </button>
+                    <button aria-label={t("closeDetails")} onClick={()=>setSelectedOsc(null)} className="rounded-full p-3 bg-rose-50"><X size={18}/></button>
                   </div>
-                  <div className="p-4 space-y-3.5 overflow-y-auto flex-1 text-rose-950">
-                    {selectedOsc.name && (
-                      <div>
-                        <div className="text-xs font-bold text-rose-700 uppercase tracking-wide">{t("admin")}</div>
-                        <div className="text-sm font-semibold">{selectedOsc.name}</div>
-                      </div>
-                    )}
-                    {selectedOsc.address && (
-                      <div>
-                        <div className="text-xs font-bold text-rose-700 uppercase tracking-wide">{t("address")}</div>
-                        <div className="text-xs text-rose-700 leading-relaxed font-medium">{selectedOsc.address}</div>
-                      </div>
-                    )}
-                    {selectedOsc.email && (
-                      <div>
-                        <div className="text-xs font-bold text-rose-700 uppercase tracking-wide">{t("email")}</div>
-                        <a href={`mailto:${selectedOsc.email.toLowerCase()}`} className="text-xs text-rose-600 hover:text-rose-800 break-all font-medium">{selectedOsc.email.toLowerCase()}</a>
-                      </div>
-                    )}
-                    <div className="pt-2 grid grid-cols-2 gap-2">
-                      <Link
-                        href={`${BASE}/centres/${selectedOsc.id}`}
-                        className="block text-center bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2.5 rounded-xl transition-colors"
-                      >
-                        {t("details")}
-                      </Link>
-                      {selectedOsc.lat !== null && selectedOsc.lon !== null && <a
-                        href={googleMapsDirectionsUrl({ lat: selectedOsc.lat, lon: selectedOsc.lon })}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-center bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-bold py-2.5 rounded-xl transition-colors"
-                      >
-                        {t("directions")}
-                      </a>}
-                    </div>
+                  <div className="grid grid-cols-2 gap-2 text-sm font-bold text-center">
+                    <Link href={`${BASE}/centres/${selectedOsc.id}`} className="p-3 rounded-xl border border-rose-200">{t("details")}</Link>
+                    {selectedOsc.lat !== null && selectedOsc.lon !== null && <a href={googleMapsDirectionsUrl({lat:selectedOsc.lat,lon:selectedOsc.lon})} target="_blank" rel="noopener noreferrer" className="p-3 rounded-xl bg-[#702341] text-white">{t("directions")}</a>}
                   </div>
-                </div>
+                  <p className="text-xs text-rose-800">{t("approximate")}</p>
+                  <p className={expanded ? "text-sm" : "text-sm line-clamp-2"}>{selectedOsc.address}</p>
+                  {expanded && <div className="text-sm break-words">
+                    {selectedOsc.name && <p>{t("admin")} · {selectedOsc.name}</p>}
+                    {selectedOsc.email && <a className="underline" href={"mailto:"+selectedOsc.email}>{selectedOsc.email}</a>}
+                  </div>}
+                </section>
               )}
             </div>
-
           </div>
         )}
       </div>

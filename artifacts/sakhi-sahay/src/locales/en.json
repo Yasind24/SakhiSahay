@@ -1,4 +1,9 @@
 {
+  "searchArea": "Search this area",
+  "allResults": "Show all results",
+  "exitMap": "Exit full map",
+  "expandCard": "Expand centre card",
+  "collapseCard": "Collapse centre card",
   "offline": "Offline",
   "history": "History isn’t cleared",
   "exit": "Quick exit",

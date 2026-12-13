@@ -2,7 +2,7 @@ import { useText } from "./AccessBar";
 import { useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getMapOscs, type MapResponse } from "@/lib/local-api";
-import { markerIcon } from "@/lib/marker";
+import { markerIcon, centreClusters } from "@/lib/marker";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -10,6 +10,7 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function PreviewMap() {
   const detailLabel = useText()("details");
+  const label = useText()("centres");
   const { data: mapData } = useQuery<MapResponse>({
     queryKey: ["oscs-map", "nearest-home"],
     queryFn: () => getMapOscs(),
@@ -47,23 +48,18 @@ export default function PreviewMap() {
     const map = mapInstance.current;
     if (!map || !mapData?.data.length) return;
 
-    // Clear existing markers
-    map.eachLayer((layer) => {
-      if (layer instanceof L.Marker) map.removeLayer(layer);
-    });
-
-    for (const osc of mapData.data) {
-      L.marker([osc.lat, osc.lon], { icon: markerIcon })
-        .addTo(map)
-        .bindPopup(
-          `<div style="font-family:sans-serif;min-width:145px;line-height:1.4">
-            <div style="font-weight:700;color:#9a3412;margin-bottom:2px">${osc.district}</div>
-            <div style="font-size:11px;color:#78350f;margin-bottom:4px">${osc.state}</div>
-            <a href="${BASE}/centres/${osc.id}" style="font-size:11px;color:#ea580c;font-weight:600;text-decoration:none">${detailLabel} →</a>
-          </div>`,
-        );
-    }
-  }, [mapData, detailLabel]);
+    const group = centreClusters(label).addTo(map);
+    group.addLayers(mapData.data.map(osc => {
+      const link = document.createElement("a");
+      link.href = BASE + "/centres/" + osc.id;
+      link.textContent = [osc.district, osc.state, detailLabel + " →"].join(" · ");
+      return L.marker([osc.lat, osc.lon], {
+        icon: markerIcon,
+        title: osc.district + ", " + osc.state,
+      }).bindPopup(link);
+    }));
+    return () => { group.remove(); };
+  }, [mapData, detailLabel, label]);
 
   return <div ref={mapRef} className="w-full h-80 sm:h-96 z-10" />;
 }

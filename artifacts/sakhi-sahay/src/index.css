@@ -392,3 +392,39 @@ footer .action-text { color:white; }
   .directory { min-height: 490px; }
   .nav-links.expanded { max-height:calc(100dvh - var(--header)); overflow-y:auto; }
 }
+
+.centre-cluster, .centre-pin { color: #8d2951; }
+.centre-pin svg { filter: drop-shadow(0 2px 3px #46112955); }
+.centre-pin.is-selected svg, .centre-pin:hover svg {
+  color: #df234c;
+  transform-origin: bottom;
+  transform: scale(1.24);
+}
+.centre-cluster span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: #702341;
+  color: white;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #ad346438, 0 2px 6px #42142850;
+  font: 700 14px/1 system-ui, sans-serif;
+}
+.centre-cluster:hover span { background: #ae305c; }
+.map-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .6rem;
+  min-height: 42px;
+  min-width: 42px;
+  border-radius: 14px;
+  background: white;
+  color: #702341;
+  box-shadow: 0 1px 6px #42142833;
+  font-size: .8125rem;
+  font-weight: 700;
+}
+.map-action:hover { background: #fff1f4; }
